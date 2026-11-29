@@ -27,7 +27,7 @@ Each feature is a module. Manage them in game with `/christmas module …`.
 | `economy` | The shard currency, earned from blocks, mobs and events |
 | `shop` | Santa's Workshop store, with categories and confirmation |
 | `advent` | A 25-door advent calendar with streaks and paid catch-up |
-| `santa` | A wandering Santa NPC who hands out gifts |
+| `santa` | An animated 3D Santa who wanders, greets players and drops gifts |
 | `bosses` | The Grinch, Krampus and Frost Monarch, with shared loot |
 | `snow` | Personal snowfall that follows players, plus blizzards |
 | `snowball` | Snowball fights, trick snowballs and hit rewards |
@@ -81,7 +81,7 @@ arguments for paged, clickable help.
 | `/christmas reload` | Reload every config (nothing restarts) |
 | `/christmas module <action> [id]` | Per-module lifecycle (below) |
 | `/christmas eco <give\|take\|set> <player> <amt>` | Shard admin |
-| `/christmas santa <spawn\|despawn>` | Control the Santa NPC |
+| `/christmas santa <spawn\|despawn\|where\|drop\|present>` | Control Santa and test gifts |
 | `/christmas boss <spawn\|despawn> [id]` | Control festive bosses |
 | `/christmas snow blizzard [seconds]` | Start a blizzard |
 | `/christmas presents <spawn\|clear>` | Manage the present hunt |
@@ -206,7 +206,7 @@ python tools/check_configs.py       # validate every YAML resource
 
 ## Building
 
-Requires JDK 21+ and Python 3.10+. Maven compiles the four bundled Blockbench
+Requires JDK 21+ and Python 3.10+. Maven compiles the five bundled Blockbench
 projects into runtime rigs and a resource-pack zip during `generate-resources`.
 Use `-Dpython.executable=python3` when needed.
 
@@ -214,8 +214,16 @@ Use `-Dpython.executable=python3` when needed.
 mvn clean package
 ```
 
-Produces `target/UltimateChristmas-4.1.2.jar` with MinecraftModulith shaded in.
+Produces `target/UltimateChristmas-4.1.3.jar` with MinecraftModulith shaded in.
 Requires JDK 21.
+
+## Automatic boss spawning and respawn
+
+Opt in per boss in `modules/bosses.yml` to schedule encounters during the season, choose random spawn locations across worlds, set death respawn cooldowns and active boss limits, and control announcements. Manual spawning remains available; automatic spawning is disabled by default. See the [automatic boss spawning guide](docs/automatic-boss-spawning.md).
+
+## Animated Santa Claus
+
+The bundled `santa_claus` model uses the built-in Java display renderer, with walking, waving, interacting, gift dropping, celebration and farewell animations. Update the server resource pack and use `/christmas santa spawn` to try it. Configure the model and wandering behavior in `modules/santa.yml`.
 
 ## Remastered Grinch encounter
 
