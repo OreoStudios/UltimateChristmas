@@ -29,6 +29,7 @@ Each feature is a module. Manage them in game with `/christmas module …`.
 | `advent` | A 25-door advent calendar with streaks and paid catch-up |
 | `santa` | An animated 3D Santa who wanders, greets players and drops gifts |
 | `bosses` | The Grinch, Krampus and Frost Monarch, with shared loot |
+| `events` | Scheduled Christmas activities with start/end commands and admin overrides |
 | `snow` | Personal snowfall that follows players, plus blizzards |
 | `snowball` | Snowball fights, trick snowballs and hit rewards |
 | `presents` | Presents hidden around the world to find and open |
@@ -83,6 +84,7 @@ arguments for paged, clickable help.
 | `/christmas eco <give\|take\|set> <player> <amt>` | Shard admin |
 | `/christmas santa <spawn\|despawn\|where\|drop\|present>` | Control Santa and test gifts |
 | `/christmas boss <spawn\|despawn> [id]` | Control festive bosses |
+| `/christmas events [gui\|list\|start\|stop\|auto\|enable\|disable] [id]` | Inspect and operate timed events |
 | `/christmas snow blizzard [seconds]` | Start a blizzard |
 | `/christmas presents <spawn\|clear>` | Manage the present hunt |
 | `/christmas architecture [format]` | Export the module graph |
@@ -220,6 +222,10 @@ Requires JDK 21.
 ## Automatic boss spawning and respawn
 
 Opt in per boss in `modules/bosses.yml` to schedule encounters during the season, choose random spawn locations across worlds, set death respawn cooldowns and active boss limits, and control announcements. Manual spawning remains available; automatic spawning is disabled by default. See the [automatic boss spawning guide](docs/automatic-boss-spawning.md).
+
+## Christmas events and region encounters
+
+Configure WorldGuard region-entry boss encounters and cooldowns using the [region encounter guide](docs/boss-worldguard-regions.md). Schedule Christmas events and manage them through the event admin GUI; see the [event scheduler guide](docs/christmas-event-scheduler.md).
 
 ## Animated Santa Claus
 
