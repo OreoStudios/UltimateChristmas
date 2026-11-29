@@ -33,5 +33,5 @@ auto-spawn:
 The timer is module-owned; stopping the module cancels future spawning.
 World creation runs on Paper's location-region scheduler.
 
-This does not yet support WorldGuard entry triggers or a calendar scheduler;
-those are separate changes.
+WorldGuard entry triggers and calendar scheduling are available separately:
+see [region encounters](boss-worldguard-regions.md) and the [event scheduler](christmas-event-scheduler.md).
