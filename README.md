@@ -27,8 +27,9 @@ Each feature is a module. Manage them in game with `/christmas module …`.
 | `economy` | The shard currency, earned from blocks, mobs and events |
 | `shop` | Santa's Workshop store, with categories and confirmation |
 | `advent` | A 25-door advent calendar with streaks and paid catch-up |
-| `santa` | A wandering Santa NPC who hands out gifts |
+| `santa` | An animated 3D Santa who wanders, greets players and drops gifts |
 | `bosses` | The Grinch, Krampus and Frost Monarch, with shared loot |
+| `events` | Scheduled Christmas activities with start/end commands and admin overrides |
 | `snow` | Personal snowfall that follows players, plus blizzards |
 | `snowball` | Snowball fights, trick snowballs and hit rewards |
 | `presents` | Presents hidden around the world to find and open |
@@ -42,7 +43,6 @@ Each feature is a module. Manage them in game with `/christmas module …`.
 | `countdown` | A countdown boss bar and a midnight firework show |
 | `leaderboards` | Festive leaderboards for every tracked stat |
 | `ambience` | Join greetings and incidental festive atmosphere |
-| `events` | Scheduled Christmas activities with start/end commands and admin overrides |
 | `admin` | Reload, diagnostics and the module control commands |
 | `platform` | Shared infrastructure the other modules build on |
 
@@ -82,12 +82,12 @@ arguments for paged, clickable help.
 | `/christmas reload` | Reload every config (nothing restarts) |
 | `/christmas module <action> [id]` | Per-module lifecycle (below) |
 | `/christmas eco <give\|take\|set> <player> <amt>` | Shard admin |
-| `/christmas santa <spawn\|despawn>` | Control the Santa NPC |
+| `/christmas santa <spawn\|despawn\|where\|drop\|present>` | Control Santa and test gifts |
 | `/christmas boss <spawn\|despawn> [id]` | Control festive bosses |
+| `/christmas events [gui\|list\|start\|stop\|auto\|enable\|disable] [id]` | Inspect and operate timed events |
 | `/christmas snow blizzard [seconds]` | Start a blizzard |
 | `/christmas presents <spawn\|clear>` | Manage the present hunt |
 | `/christmas architecture [format]` | Export the module graph |
-| `/christmas events [gui|list|start|stop|auto|enable|disable] [id]` | Inspect and operate timed events |
 
 ---
 
@@ -208,7 +208,7 @@ python tools/check_configs.py       # validate every YAML resource
 
 ## Building
 
-Requires JDK 21+ and Python 3.10+. Maven compiles the four bundled Blockbench
+Requires JDK 21+ and Python 3.10+. Maven compiles the five bundled Blockbench
 projects into runtime rigs and a resource-pack zip during `generate-resources`.
 Use `-Dpython.executable=python3` when needed.
 
@@ -218,6 +218,18 @@ mvn clean package
 
 Produces `target/UltimateChristmas-4.1.3.jar` with MinecraftModulith shaded in.
 Requires JDK 21.
+
+## Automatic boss spawning and respawn
+
+Opt in per boss in `modules/bosses.yml` to schedule encounters during the season, choose random spawn locations across worlds, set death respawn cooldowns and active boss limits, and control announcements. Manual spawning remains available; automatic spawning is disabled by default. See the [automatic boss spawning guide](docs/automatic-boss-spawning.md).
+
+## Christmas events and region encounters
+
+Configure WorldGuard region-entry boss encounters and cooldowns using the [region encounter guide](docs/boss-worldguard-regions.md). Schedule Christmas events and manage them through the event admin GUI; see the [event scheduler guide](docs/christmas-event-scheduler.md).
+
+## Animated Santa Claus
+
+The bundled `santa_claus` model uses the built-in Java display renderer, with walking, waving, interacting, gift dropping, celebration and farewell animations. Update the server resource pack and use `/christmas santa spawn` to try it. Configure the model and wandering behavior in `modules/santa.yml`.
 
 ## Remastered Grinch encounter
 
@@ -240,6 +252,9 @@ See [the model guide](src/main/resources/models/README.txt) for migration detail
 The item-display centering and affine transforms follow
 [Paper's display entity documentation](https://docs.papermc.io/paper/dev/display-entities/).
 Pose regression fixtures were captured from the running Blockbench project.
+
+This build is Java-only: it ships no Bedrock pack or Geyser mappings. Bedrock
+players connected through Geyser do not see the animated models.
 
 ---
 

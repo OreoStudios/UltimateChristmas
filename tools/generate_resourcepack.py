@@ -352,7 +352,7 @@ def main():
     # with arbitrary past/future formats just to suppress their warning.
     write(os.path.join(PACK_DIR, "pack.mcmeta"), json.dumps({
         "pack": {"pack_format": 64,
-                 "description": "UltimateChristmas remastered Grinch and minions"}}, indent=2))
+                 "description": "UltimateChristmas Grinch, minions and Santa"}}, indent=2))
 
     zip_pack()
     print("Compiled %d model(s):" % len(compiled))
@@ -383,7 +383,7 @@ def write_manifest():
     files = {}
     for folder in ("models", "rigs", "pack"):
         for path in sorted((resources / folder).rglob("*")):
-            if path.is_file() and path.suffix in (".bbmodel", ".json", ".zip", ".txt", ".yml", ".md"):
+            if path.is_file() and path.suffix in (".bbmodel", ".json", ".zip", ".mcpack", ".txt", ".yml", ".md"):
                 files[path.relative_to(resources).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     revision = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
     write(resources / "model-assets.json", json.dumps({"revision": revision, "files": files}, indent=2))

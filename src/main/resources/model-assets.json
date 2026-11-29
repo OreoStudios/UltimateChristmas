@@ -1,15 +1,17 @@
 {
-  "revision": "925fc27950592bfac9a75ae08cd591881ff1459713d92f3b0cefb6aeb1a5c346",
+  "revision": "27b82d31b36278b93e675e8b512401d163fe79a517ec613f9d194a74662447b4",
   "files": {
     "models/grinch.bbmodel": "a36469edd7b31eb4cef4c7cb02c12d7db670e81eeee1be219b9dc5522f58099d",
     "models/grinch_minion_crazy.bbmodel": "7822085fa9064c2c60892e919bca0666a83731668df5caf2010ba9c59cabe174",
     "models/grinch_minion_sneaky.bbmodel": "e577233ff82e8fcddc8ae41ac1130c98af6c0b25ea068ab40ed8a2303a91808b",
     "models/grinch_minion_strong.bbmodel": "92b253bf556aaacdda0d825303c20a1c59cce4822499e8055264d1e8a2372da4",
-    "models/README.txt": "8dad31133a848242129f31ed419d96a83e74579dc4dff60c95f08d871e9c1c6e",
+    "models/README.txt": "b653a7df175e9eb667a1d9c54b248a32de0594527bcef0946975a723ec28b921",
+    "models/santa_claus.bbmodel": "3ffa9f00e5c1725e973a4b7040c4a2e239871089bcfcd1105130fa1940928892",
     "rigs/grinch.json": "80b040a8a05b479ede01da60e2a6e90cf4ac9795fc5e435079bcf79cbe175bdb",
     "rigs/grinch_minion_crazy.json": "c3b173415beae05a89ba3c9cde4365eec6166b4807345c51b7417ccadf986dac",
     "rigs/grinch_minion_sneaky.json": "f8ed1624e707702cc1961eb43f8502848d0802ba24e4e975069b3b23198ffe18",
     "rigs/grinch_minion_strong.json": "baa32090583d709fb9ba1072e2af3740c95e559eeabbc66e2627e5f65f2fae59",
-    "pack/UltimateChristmas-Models.zip": "bc35291cccb7f09ed87c9407147b462ea6c5c1e6276d99a5b0f55a4bec7c5839"
+    "rigs/santa_claus.json": "b9c80520ce2fcd61dac142ba2c08689d3de4f4958ef6e4529b91d3b9bada2baa",
+    "pack/UltimateChristmas-Models.zip": "41312d9c1f317f26fac0786e74caaf1780be05294a62a4a8666a5d7ad940785b"
   }
 }
