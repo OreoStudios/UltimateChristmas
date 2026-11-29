@@ -46,6 +46,9 @@ jobs:
       - name: Verify bundled NoteBlock music
         run: python tools/verify_music.py
 
+      - name: Generate Java model resource pack
+        run: python tools/generate_resourcepack.py
+
       - name: Verify model compiler
         run: python -m unittest discover -s tools -p 'test_*.py'
 
