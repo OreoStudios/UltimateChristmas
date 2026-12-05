@@ -106,28 +106,22 @@ public final class BossAbilities {
         if (boss.getWorld() == null) {
             return;
         }
-        // Cap total nearby minions so repeated casts cannot flood the area.
-        long existing = boss.getWorld().getNearbyEntities(boss.getLocation(), RANGE, RANGE, RANGE)
-                .stream().filter(BossAbilities::isMinion).count();
-        if (existing >= 8) {
-            return;
-        }
-        // Stamp minions with the owning boss's id, so the module can give them
-        // that boss's configured minion model.
-        String bossId = fr.elias.ultimateChristmas.core.item.Keys.getString(
-                boss.getPersistentDataContainer(),
-                fr.elias.ultimateChristmas.core.item.Keys.bossId());
-        var plugin = org.bukkit.Bukkit.getPluginManager().getPlugin("UltimateChristmas");
-
-        int count = Math.min(Math.max(1, requested), (int) (8 - existing));
+        // The module supplies the remaining encounter-wide budget.
+        int count = Math.max(0, requested);
+        if (count == 0) return;
         for (int index = 0; index < count; index++) {
             Location spot = boss.getLocation().clone().add(
                     ThreadLocalRandom.current().nextDouble(-3, 3), 0,
                     ThreadLocalRandom.current().nextDouble(-3, 3));
             var spawned = boss.getWorld().spawn(spot, org.bukkit.entity.Zombie.class, minion -> {
-                minion.setMetadata("uc_boss_minion",
-                        new org.bukkit.metadata.FixedMetadataValue(plugin,
-                                bossId == null ? "" : bossId));
+                minion.getPersistentDataContainer().set(
+                        fr.elias.ultimateChristmas.core.item.Keys.bossMinionOwner(),
+                        org.bukkit.persistence.PersistentDataType.STRING, boss.getUniqueId().toString());
+                // Summons belong to this live encounter and must not survive unloading.
+                minion.setPersistent(false);
+                minion.setRemoveWhenFarAway(true);
+                var reinforcement = minion.getAttribute(org.bukkit.attribute.Attribute.SPAWN_REINFORCEMENTS);
+                if (reinforcement != null) reinforcement.setBaseValue(0);
                 minion.setAdult();
                 minion.setShouldBurnInDay(false);
                 minion.setCanPickupItems(false);
@@ -136,10 +130,6 @@ public final class BossAbilities {
             configureMinion.accept(spawned);
         }
         Fx.ring(boss.getLocation(), Particle.WITCH, 2.0, 16);
-    }
-
-    private static boolean isMinion(Entity entity) {
-        return entity.hasMetadata("uc_boss_minion");
     }
 
     private static List<Player> nearbyPlayers(Mob boss) {

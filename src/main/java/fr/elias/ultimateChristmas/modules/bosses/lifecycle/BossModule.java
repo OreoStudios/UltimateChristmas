@@ -4,6 +4,9 @@ import dev.oreo.modulith.core.PluginModule;
 import fr.elias.ultimateChristmas.core.command.CommandError;
 import fr.elias.ultimateChristmas.core.command.SubCommand;
 import fr.elias.ultimateChristmas.core.effect.Fx;
+import fr.elias.ultimateChristmas.core.item.Keys;
+import fr.elias.ultimateChristmas.modules.bosses.infra.BossLifetime;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import fr.elias.ultimateChristmas.core.modulith.FeatureModule;
 import fr.elias.ultimateChristmas.core.reward.Reward;
 import fr.elias.ultimateChristmas.core.storage.PlayerProfile;
@@ -65,6 +68,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
     private int abilityCounter;
     private final Map<UUID, BossType.ModelSettings> modelSettings = new LinkedHashMap<>();
     private final Map<UUID, UUID> summonedOwners = new LinkedHashMap<>();
+    private final Map<UUID, Long> minionDeadlines = new LinkedHashMap<>();
     private final Map<UUID, Integer> minionSequence = new LinkedHashMap<>();
     private final java.util.Set<UUID> ownedModels = new java.util.HashSet<>();
     private final java.util.Set<UUID> enraged = new java.util.HashSet<>();
@@ -79,6 +83,11 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         running = true;
         loadTypes();
         listen(new CombatListener());
+        listen(new EncounterLoadListener());
+        // Clear legacy persistent entities left by an interrupted old encounter.
+        for (var world : Bukkit.getWorlds()) {
+            for (var entity : world.getEntities()) discardOrphan(entity);
+        }
         listen(new RegionEntryListener());
         command(new BossCommand());
 
@@ -111,6 +120,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         fights.clear();
         modelSettings.clear();
         summonedOwners.clear();
+        minionDeadlines.clear();
         minionSequence.clear();
         ownedModels.clear();
         enraged.clear();
@@ -157,10 +167,14 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         tickAutomaticSpawns();
         ownedModels.removeIf(id -> !platform.modelRenderer().has(id));
         modelSettings.keySet().removeIf(id -> !ownedModels.contains(id));
-        summonedOwners.keySet().removeIf(id -> {
+        long now = System.currentTimeMillis();
+        for (UUID id : new ArrayList<>(summonedOwners.keySet())) {
             var entity = Bukkit.getEntity(id);
-            return entity == null || !entity.isValid();
-        });
+            if (entity == null || !entity.isValid()
+                    || BossLifetime.expired(now, minionDeadlines.getOrDefault(id, Long.MAX_VALUE))) {
+                removeMinion(id, false);
+            }
+        }
         if (fights.isEmpty()) {
             return;
         }
@@ -180,6 +194,10 @@ public final class BossModule extends FeatureModule implements BossService, Boss
                 fights.remove(fight.entity().getUniqueId());
                 removeMinions(fight.entity().getUniqueId(), false);
                 enraged.remove(fight.entity().getUniqueId());
+                continue;
+            }
+            if (fight.expired(now)) {
+                expireFight(fight, now);
                 continue;
             }
             fight.updateBar();
@@ -230,8 +248,11 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         long windup = animated ? Math.min(40, Math.round(
                 platform.modelRenderer().animationLength(mob.getUniqueId(), clip) * 10)) : 0;
         later(() -> {
-            if (!fight.alive() || !fights.containsKey(mob.getUniqueId())) return;
-            int count = fight.type().minionTypes().isEmpty() ? 2 : fight.type().minionTypes().size();
+            if (!running || !fight.alive() || fight.expired(System.currentTimeMillis())
+                    || !fights.containsKey(mob.getUniqueId())) return;
+            int requested = fight.type().minionTypes().isEmpty() ? 2 : fight.type().minionTypes().size();
+            long existing = summonedOwners.values().stream().filter(mob.getUniqueId()::equals).count();
+            int count = fight.type().lifetime().summonBudget(requested, existing);
             BossAbilities.run(ability, mob, count, minion -> configureMinion(fight, minion));
         }, Math.max(1, windup));
     }
@@ -245,6 +266,8 @@ public final class BossModule extends FeatureModule implements BossService, Boss
             variant = types.get(variants.get(index % variants.size()));
         }
         summonedOwners.put(minion.getUniqueId(), owner.entity().getUniqueId());
+        minionDeadlines.put(minion.getUniqueId(), BossLifetime.deadline(
+                System.currentTimeMillis(), type.lifetime().minionSeconds()));
         if (variant != null) {
             setAttribute(minion, org.bukkit.attribute.Attribute.MAX_HEALTH,
                     variant.health() * type.minionHealthMultiplier());
@@ -269,19 +292,66 @@ public final class BossModule extends FeatureModule implements BossService, Boss
     private void removeMinions(UUID owner, boolean animated) {
         for (var entry : new ArrayList<>(summonedOwners.entrySet())) {
             if (!owner.equals(entry.getValue())) continue;
-            UUID id = entry.getKey();
-            var entity = Bukkit.getEntity(id);
-            BossType.ModelSettings settings = modelSettings.remove(id);
-            if (animated && entity instanceof org.bukkit.entity.LivingEntity living && settings != null) {
-                platform.modelRenderer().finish(living, settings.deathClip());
-            } else {
-                platform.modelRenderer().detach(id);
-                ownedModels.remove(id);
-            }
-            if (entity != null) entity.remove();
-            summonedOwners.remove(id);
+            removeMinion(entry.getKey(), animated);
         }
         minionSequence.remove(owner);
+    }
+
+    private void removeMinion(UUID id, boolean animated) {
+        var entity = Bukkit.getEntity(id);
+        BossType.ModelSettings settings = modelSettings.remove(id);
+        if (animated && entity instanceof org.bukkit.entity.LivingEntity living && settings != null) {
+            platform.modelRenderer().finish(living, settings.deathClip());
+        } else {
+            platform.modelRenderer().detach(id);
+            ownedModels.remove(id);
+        }
+        summonedOwners.remove(id);
+        minionDeadlines.remove(id);
+        if (entity != null) entity.remove();
+    }
+
+    /** Removes the encounter, never going through the reward/death path. */
+    private void removeFight(BossFight fight) {
+        UUID id = fight.entity().getUniqueId();
+        fights.remove(id);
+        fight.hideBar();
+        fight.releaseChunk();
+        platform.modelRenderer().detach(id);
+        ownedModels.remove(id);
+        modelSettings.remove(id);
+        enraged.remove(id);
+        removeMinions(id, false);
+        if (fight.alive()) fight.entity().remove();
+    }
+
+    private void expireFight(BossFight fight, long now) {
+        removeFight(fight);
+        BossAutoSpawn policy = fight.type().autoSpawn();
+        if (policy.enabled()) {
+            autoSpawnClock.afterDeath(fight.type().id(), now, policy.intervalSeconds());
+        }
+        if (fight.type().lifetime().announce()) {
+            Bukkit.broadcast(Text.parse(fight.type().displayName() + " &7has disappeared."));
+        }
+    }
+
+    private void discardOrphan(org.bukkit.entity.Entity entity) {
+        UUID id = entity.getUniqueId();
+        if ((BossFight.isBoss(entity) && !fights.containsKey(id))
+                || (entity.getPersistentDataContainer().has(Keys.bossMinionOwner())
+                    && !summonedOwners.containsKey(id))
+                || (entity.hasMetadata("uc_boss_minion") && !summonedOwners.containsKey(id))) {
+            platform.modelRenderer().detach(id);
+            entity.remove();
+        }
+    }
+
+    private final class EncounterLoadListener implements Listener {
+        @EventHandler
+        public void onEntitiesLoad(EntitiesLoadEvent event) {
+            for (var entity : event.getEntities()) discardOrphan(entity);
+        }
     }
 
     // ------------------------------------------------------------ public API
@@ -359,15 +429,10 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         int removed = 0;
         for (BossFight fight : new ArrayList<>(fights.values())) {
             if (fight.type().id().equalsIgnoreCase(bossId)) {
-                fight.hideBar();
-                fight.releaseChunk();
-                platform.modelRenderer().detach(fight.entity().getUniqueId());
-                if (fight.alive()) {
-                    fight.entity().remove();
-                }
-                fights.remove(fight.entity().getUniqueId());
-                removeMinions(fight.entity().getUniqueId(), false);
-                enraged.remove(fight.entity().getUniqueId());
+                removeFight(fight);
+                BossAutoSpawn policy = fight.type().autoSpawn();
+                if (policy.enabled()) autoSpawnClock.afterDeath(fight.type().id(),
+                        System.currentTimeMillis(), policy.intervalSeconds());
                 removed++;
             }
         }
@@ -623,6 +688,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
                 BossType.ModelSettings settings = modelSettings.remove(id);
                 if (settings != null) platform.modelRenderer().finish(event.getEntity(), settings.deathClip());
                 summonedOwners.remove(id);
+                minionDeadlines.remove(id);
             }
         }
 

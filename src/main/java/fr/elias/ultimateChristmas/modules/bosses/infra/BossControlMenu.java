@@ -109,7 +109,10 @@ public final class BossControlMenu extends PagedMenu {
                 .addBlankLore();
 
         if (active) {
+            long remaining = fight.remainingSeconds(System.currentTimeMillis());
             builder.addLore("<green>● ACTIVE")
+                    .addLore("<gray>Time left: <white>" + (remaining < 0 ? "unlimited"
+                            : (remaining / 60) + "m " + (remaining % 60) + "s"))
                     .addLore("<gray>Health: <red>" + (long) Math.ceil(
                             fight.healthFraction() * fight.maxHealth())
                             + "<dark_gray>/" + (long) fight.maxHealth())
