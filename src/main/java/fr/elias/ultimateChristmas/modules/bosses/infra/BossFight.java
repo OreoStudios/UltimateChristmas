@@ -35,6 +35,7 @@ public final class BossFight {
     private final BossType type;
     private final Mob entity;
     private final BossBar bar;
+    private final long expiresAt;
     private final Map<UUID, Double> damage = new LinkedHashMap<>();
 
     /** The real maximum health of the spawned entity, which Minecraft caps. */
@@ -47,6 +48,7 @@ public final class BossFight {
         this.platform = platform;
         this.type = type;
         this.entity = entity;
+        this.expiresAt = BossLifetime.deadline(System.currentTimeMillis(), type.lifetime().staySeconds());
         // Read the actual max health back from the entity: Minecraft clamps the
         // MAX_HEALTH attribute (to 1024 by default), so a boss configured with
         // more would otherwise show a bar that starts part-empty.
@@ -86,7 +88,8 @@ public final class BossFight {
         }
         mob.setGlowing(type.glowing());
         mob.setRemoveWhenFarAway(false);
-        mob.setPersistent(true);
+        // Encounters are runtime-owned; do not save an untracked boss across a crash.
+        mob.setPersistent(false);
         mob.customName(Text.parse(type.displayName()));
         mob.setCustomNameVisible(true);
         mob.getPersistentDataContainer()
@@ -114,6 +117,12 @@ public final class BossFight {
 
     public boolean alive() {
         return !entity.isDead() && entity.isValid() && entity.getHealth() > 0;
+    }
+
+    public boolean expired(long now) { return BossLifetime.expired(now, expiresAt); }
+
+    public long remainingSeconds(long now) {
+        return expiresAt == Long.MAX_VALUE ? -1 : Math.max(0, (expiresAt - now + 999) / 1000);
     }
 
     public double maxHealth() {

@@ -68,9 +68,22 @@ taunt: true
 # Clear summoned minions when the boss dies.
 remove-minions-on-death: true
 
+# Per boss (including manual, region and automatic spawns):
+#   despawn:
+#     enabled: true
+#     stay-minutes: 15       # 0 = unlimited; stay-seconds also supported
+#     announce: true
+#   minions:
+#     max-alive: 8          # per encounter, regardless of distance; 0 disables summons
+#     despawn-after-seconds: 120  # 0 = until the encounter ends
+# These defaults also apply when the keys are absent in existing configs.
 bosses:
 
   grinch:
+    despawn:
+      enabled: true
+      stay-minutes: 15
+      announce: true
     # Optional recurring encounters (off by default for backwards compatibility).
     # Populate locations or keep the legacy single 'spawn:' section below.
     auto-spawn:
@@ -124,6 +137,8 @@ bosses:
         roar: laugh
         frost: steal       # reaching/pulling gesture accompanies the frost cast
     minions:
+      max-alive: 8
+      despawn-after-seconds: 120
       types: [grinch_sneaky, grinch_strong, grinch_crazy]
       health-multiplier: .35
     spawn-messages:

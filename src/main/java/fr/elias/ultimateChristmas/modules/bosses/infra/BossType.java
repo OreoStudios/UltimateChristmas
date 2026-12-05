@@ -35,6 +35,7 @@ public final class BossType {
     private final List<String> deathLines;
     private final Location spawnLocation;
     private final BossAutoSpawn autoSpawn;
+    private final BossLifetime lifetime;
     private final BossRegionTrigger regionTrigger;
     private final String model;
     private final ModelHook.Provider modelProvider;
@@ -61,6 +62,7 @@ public final class BossType {
         this.deathLines = List.copyOf(builder.deathLines);
         this.spawnLocation = builder.spawnLocation;
         this.autoSpawn = builder.autoSpawn;
+        this.lifetime = builder.lifetime;
         this.regionTrigger = builder.regionTrigger;
         this.model = builder.model;
         this.modelProvider = builder.modelProvider;
@@ -127,6 +129,7 @@ public final class BossType {
         builder.spawnLocation = readLocation(section.getConfigurationSection("spawn"));
         builder.autoSpawn = BossAutoSpawn.read(section.getConfigurationSection("auto-spawn"),
                 builder.spawnLocation, logger);
+        builder.lifetime = BossLifetime.read(section);
         builder.regionTrigger = BossRegionTrigger.read(
                 section.getConfigurationSection("region-trigger"), logger);
 
@@ -267,6 +270,8 @@ public final class BossType {
         return autoSpawn;
     }
 
+    public BossLifetime lifetime() { return lifetime; }
+
     public BossRegionTrigger regionTrigger() {
         return regionTrigger;
     }
@@ -320,6 +325,7 @@ public final class BossType {
         private final List<String> deathLines = new ArrayList<>();
         private Location spawnLocation;
         private BossAutoSpawn autoSpawn;
+        private BossLifetime lifetime;
         private BossRegionTrigger regionTrigger;
         private String model = "";
         private ModelHook.Provider modelProvider = ModelHook.Provider.AUTO;

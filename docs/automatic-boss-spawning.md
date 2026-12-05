@@ -35,3 +35,28 @@ World creation runs on Paper's location-region scheduler.
 
 WorldGuard entry triggers and calendar scheduling are available separately:
 see [region encounters](boss-worldguard-regions.md) and the [event scheduler](christmas-event-scheduler.md).
+
+
+## Encounter lifetime (4.1.9)
+
+All boss spawn paths have a 15-minute default lifetime, even when automatic
+spawning is disabled. Configure each boss independently:
+
+```yaml
+despawn:
+  enabled: true
+  stay-minutes: 15
+  announce: true
+minions:
+  max-alive: 8
+  despawn-after-seconds: 120
+```
+
+Use `stay-seconds` for shorter tests, or set `enabled: false` / lifetime 0
+for unlimited encounters. Legacy `stay-minutes` and `stayMinutes` under the
+boss or its auto-spawn section are accepted when the new setting is absent.
+Minion limits count all tracked summons for the individual boss, not just
+nearby entities. Summons are temporary; expiry or manual despawn removes the
+boss, its summons, display models and bar without kill rewards. Automatic
+spawns wait the normal interval after a despawn; kills retain their separate
+respawn-after-death cooldown. Changes to lifetimes apply to new encounters.

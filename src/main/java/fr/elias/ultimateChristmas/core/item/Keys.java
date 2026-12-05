@@ -21,6 +21,7 @@ public final class Keys {
     private static NamespacedKey shopItem;
     private static NamespacedKey npcRole;
     private static NamespacedKey bossId;
+    private static NamespacedKey bossMinionOwner;
     private static NamespacedKey ornamentId;
     private static NamespacedKey feastId;
     private static NamespacedKey menuMarker;
@@ -41,6 +42,7 @@ public final class Keys {
         shopItem = new NamespacedKey(plugin, "shop_item");
         npcRole = new NamespacedKey(plugin, "npc_role");
         bossId = new NamespacedKey(plugin, "boss_id");
+        bossMinionOwner = new NamespacedKey(plugin, "boss_minion_owner");
         ornamentId = new NamespacedKey(plugin, "ornament_id");
         feastId = new NamespacedKey(plugin, "feast_id");
         menuMarker = new NamespacedKey(plugin, "menu_marker");
@@ -77,6 +79,8 @@ public final class Keys {
     public static NamespacedKey npcRole() {
         return npcRole;
     }
+
+    public static NamespacedKey bossMinionOwner() { return bossMinionOwner; }
 
     public static NamespacedKey bossId() {
         return bossId;
