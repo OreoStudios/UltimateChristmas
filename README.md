@@ -216,7 +216,7 @@ Use `-Dpython.executable=python3` when needed.
 mvn clean package
 ```
 
-Produces `target/UltimateChristmas-4.1.9.jar` with MinecraftModulith shaded in.
+Produces `target/UltimateChristmas-4.1.10.jar` with MinecraftModulith shaded in.
 Requires JDK 21.
 
 ## Automatic boss spawning and respawn

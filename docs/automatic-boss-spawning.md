@@ -60,3 +60,8 @@ nearby entities. Summons are temporary; expiry or manual despawn removes the
 boss, its summons, display models and bar without kill rewards. Automatic
 spawns wait the normal interval after a despawn; kills retain their separate
 respawn-after-death cooldown. Changes to lifetimes apply to new encounters.
+
+
+## Location editing and migration (4.1.10)
+
+Use `/christmas boss addlocation grinch` in-game to append your current position as one YAML map. The command does not enable automatic spawning by itself. Existing malformed flat coordinate lists and nested four-value tuples are normalized on startup; valid CSV strings and map entries are preserved. Invalid entries are retained for diagnosis. Restart the bosses module to apply entity/model changes to already spawned encounters.

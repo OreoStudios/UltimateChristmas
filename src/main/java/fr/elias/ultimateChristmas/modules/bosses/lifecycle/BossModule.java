@@ -5,6 +5,9 @@ import fr.elias.ultimateChristmas.core.command.CommandError;
 import fr.elias.ultimateChristmas.core.command.SubCommand;
 import fr.elias.ultimateChristmas.core.effect.Fx;
 import fr.elias.ultimateChristmas.core.item.Keys;
+import fr.elias.ultimateChristmas.core.config.BossModelMigration;
+import fr.elias.ultimateChristmas.core.config.BossSpawnLocations;
+import org.bukkit.configuration.file.YamlConfiguration;
 import fr.elias.ultimateChristmas.modules.bosses.infra.BossLifetime;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import fr.elias.ultimateChristmas.core.modulith.FeatureModule;
@@ -134,8 +137,17 @@ public final class BossModule extends FeatureModule implements BossService, Boss
     }
 
     private void loadTypes() {
+        // Strict disk read: a malformed YAML file must never silently become defaults.
+        var file = platform.plugin().getDataFolder().toPath().resolve("modules/bosses.yml");
+        var yaml = new YamlConfiguration();
+        try {
+            yaml.load(file.toFile());
+        } catch (Exception ex) {
+            throw new IllegalStateException("Cannot read " + file + "; fix YAML before loading bosses", ex);
+        }
+        var section = yaml.getConfigurationSection("bosses");
+        if (section == null) throw new IllegalStateException("Missing bosses section in " + file);
         types.clear();
-        var section = section("bosses");
         for (String id : section.getKeys(false)) {
             var child = section.getConfigurationSection(id);
             if (child == null) {
@@ -144,6 +156,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
             BossType type = BossType.read(child, platform.plugin().getLogger());
             if (type != null) {
                 types.put(id.toLowerCase(Locale.ROOT), type);
+                log().info("Boss '" + id + "': entity=" + type.entityType() + ", model-provider=" + type.modelProvider());
             }
         }
         java.util.Set<String> autoEnabled = new java.util.HashSet<>();
@@ -475,6 +488,8 @@ public final class BossModule extends FeatureModule implements BossService, Boss
     private void attachModel(org.bukkit.entity.LivingEntity entity, String modelId,
                              fr.elias.ultimateChristmas.core.hook.ModelHook.Provider provider,
                              BossType.ModelSettings settings, String who) {
+        if (provider == fr.elias.ultimateChristmas.core.hook.ModelHook.Provider.NONE
+                || modelId == null || modelId.isBlank()) return;
         boolean ourRig = platform.modelRenderer() != null
                 && platform.modelRenderer().registry().has(modelId);
         boolean useDisplay = provider
@@ -737,7 +752,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
 
         @Override
         public String usage() {
-            return "[control|spawn|despawn|list|animate] [id] [clip]";
+            return "[control|spawn|despawn|list|animate|addlocation] [id] [clip]";
         }
 
         @Override
@@ -788,6 +803,33 @@ public final class BossModule extends FeatureModule implements BossService, Boss
                     platform.messages().sendRaw(sender,
                             "<green>Despawned <white>" + removed + "</white> boss(es).", Map.of());
                 }
+                case "addlocation" -> {
+                    if (!(sender instanceof Player player) || args.length < 2) {
+                        throw new CommandError("Usage (as player): /christmas boss addlocation <id>");
+                    }
+                    BossType type = types.get(args[1].toLowerCase(Locale.ROOT));
+                    if (type == null) throw new CommandError("Unknown boss: " + args[1]);
+                    var file = platform.plugin().getDataFolder().toPath().resolve("modules/bosses.yml");
+                    try {
+                        var yaml = new YamlConfiguration();
+                        yaml.load(file.toFile());
+                        String key = "bosses." + type.id() + ".auto-spawn.locations";
+                        if (yaml.contains(key) && !yaml.isList(key)) {
+                            throw new IllegalArgumentException(key + " must be a YAML list");
+                        }
+                        var locations = BossSpawnLocations.normalize(yaml.getList(key));
+                        Location at = player.getLocation();
+                        locations.add(BossSpawnLocations.serialize(at.getWorld().getName(),
+                                at.getX(), at.getY(), at.getZ()));
+                        yaml.set(key, locations);
+                        BossModelMigration.saveAtomically(yaml, file);
+                        config().reload();
+                        loadTypes();
+                    } catch (Exception ex) {
+                        throw new CommandError("Could not save boss location: " + ex.getMessage());
+                    }
+                    sender.sendMessage("Added an automatic spawn location for " + type.id() + ".");
+                }
                 case "animate" -> {
                     if (args.length < 3) throw new CommandError("Usage: /christmas boss animate <id> <clip>");
                     BossFight fight = activeFight(args[1]);
@@ -805,10 +847,11 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         @Override
         public List<String> complete(CommandSender sender, String[] args) {
             if (args.length == 1) {
-                return List.of("control", "spawn", "despawn", "list", "animate");
+                return List.of("control", "spawn", "despawn", "list", "animate", "addlocation");
             }
             if (args.length == 2 && (args[0].equalsIgnoreCase("spawn")
-                    || args[0].equalsIgnoreCase("despawn") || args[0].equalsIgnoreCase("animate"))) {
+                    || args[0].equalsIgnoreCase("despawn") || args[0].equalsIgnoreCase("animate")
+                    || args[0].equalsIgnoreCase("addlocation"))) {
                 return new ArrayList<>(types.keySet());
             }
             if (args.length == 3 && args[0].equalsIgnoreCase("animate")) {

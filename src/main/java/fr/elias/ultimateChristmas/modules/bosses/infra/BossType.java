@@ -104,13 +104,14 @@ public final class BossType {
 
         String typeName = section.getString("entity-type", "WITHER_SKELETON");
         try {
-            builder.entityType = EntityType.valueOf(typeName.toUpperCase(Locale.ROOT));
+            builder.entityType = EntityType.valueOf(typeName.trim().toUpperCase(Locale.ROOT).replaceFirst("^MINECRAFT:", ""));
         } catch (IllegalArgumentException ex) {
             logger.warning("bosses.yml: '" + builder.id + "' has unknown entity-type '"
-                    + typeName + "'; using WITHER_SKELETON.");
-            builder.entityType = EntityType.WITHER_SKELETON;
+                    + typeName + "'; skipping this boss rather than changing the configured mob.");
+            return null;
         }
-        if (!builder.entityType.isAlive()) {
+        if (builder.entityType.getEntityClass() == null
+                || !org.bukkit.entity.Mob.class.isAssignableFrom(builder.entityType.getEntityClass())) {
             logger.warning("bosses.yml: '" + builder.id + "' entity-type " + typeName
                     + " is not a living mob; skipping this boss.");
             return null;
@@ -282,7 +283,7 @@ public final class BossType {
     }
 
     public boolean hasModel() {
-        return !model.isBlank();
+        return modelProvider != ModelHook.Provider.NONE && !model.isBlank();
     }
 
     public ModelHook.Provider modelProvider() {
@@ -298,7 +299,7 @@ public final class BossType {
     }
 
     public boolean hasMinionModel() {
-        return !minionModel.isBlank();
+        return minionProvider != ModelHook.Provider.NONE && !minionModel.isBlank();
     }
 
     public ModelHook.Provider minionProvider() {
