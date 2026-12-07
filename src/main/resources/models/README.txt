@@ -41,7 +41,7 @@ ANIMATION EVENTS
 
 Summon cycles through Sneaky, Strong and Crazy, using their model settings and
 stats. Summoned health is 35% of the corresponding standalone mini-boss health.
-At most eight nearby summoned minions are allowed. Death/despawn cleanup is
+By default at most eight summoned minions per encounter are allowed. Death/despawn cleanup is
 restricted to minions belonging to that particular boss encounter.
 
 TRYING THE MODELS
@@ -61,7 +61,22 @@ Maven generates src/main/resources/pack/UltimateChristmas-Models.zip and embeds
 it in the jar. It is unpacked to plugins/UltimateChristmas/pack/ on startup.
 Host the new zip at your existing resource-pack.url, or merge its assets into
 your server's pack. Players must download the updated pack. No hosting URL is
-invented or changed automatically. The pack targets Minecraft Java 1.21.8.
+invented or changed automatically.
+
+Two independently generated ZIPs are installed in pack/:
+  UltimateChristmas-Models.zip        original modern pack (1.21.8, format 64)
+  UltimateChristmas-Models-Legacy.zip legacy pack (1.21–1.21.4, formats 34–46)
+
+The legacy ZIP includes 1.21.4 item definitions, 1.21.2/3 model aliases,
+explicit texture atlas sources, and 1.21/1.21.1 paper CustomModelData
+overrides. Merge paper overrides with any other pack using that material.
+The plugin chooses the local ZIP/hash by server version. Set
+resource-pack.legacy-url for older servers, or point resource-pack.url at
+the correct ZIP for a single-version server. Mixed-version proxy networks
+need client-version-aware pack distribution. Pack format compatibility does
+not certify server API compatibility; test the actual Paper/client combination.
+To use vanilla entities instead, set model.provider: none on the relevant
+bosses/minions and Santa. Clearing the URL alone does not disable rendering.
 
 UPGRADING
 Bundled assets are versioned by their content, including animation rigs.
@@ -71,11 +86,11 @@ Files installed by a previous manifest but no longer shipped are backed up
 and removed. Additional server-owned models/rigs are left alone. With an
 unchanged bundle, local edits survive a restart; missing files are restored.
 
-The one-time bosses.yml migration backs up the original file beside it as
-bosses.yml.before-grinch-remastered-20261116. It updates the four Grinch model
-sections, the summon variants and hitbox scales, and caps the Grinch's existing
-speed at 0.18. It preserves customized health, loot, spawn coordinates, messages
-and unrelated bosses. Later manual changes survive subsequent restarts.
+The safe bosses.yml migration adds only missing model defaults and repairs
+flattened coordinate lists. It backs up the original file beside it as
+bosses.yml.before-grinch-config-safe-20261207. Explicit provider, entity type,
+speed, hitbox, minion, reward and other settings are never replaced. Older
+backups can be used to recover settings lost by the previous migration.
 
 BUILDING / EDITING
 Requires JDK 21+ and Python 3.10+ (standard library for model compilation).

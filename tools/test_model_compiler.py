@@ -60,6 +60,36 @@ class ModelCompilerTest(unittest.TestCase):
                             self.assertTrue(all(0 <= value <= 16 for value in face["uv"]))
                     self.assertEqual("ultimatechristmas:item/" + model_id, model["textures"]["0"])
 
+    def test_legacy_pack_preserves_modern_and_resolves_all_bones(self):
+        with zipfile.ZipFile(compiler.BUNDLED_ZIP) as modern, zipfile.ZipFile(compiler.LEGACY_ZIP) as legacy:
+            self.assertIsNone(legacy.testzip())
+            self.assertEqual(64, json.loads(modern.read("pack.mcmeta"))["pack"]["pack_format"])
+            meta = json.loads(legacy.read("pack.mcmeta"))["pack"]
+            self.assertEqual(46, meta["pack_format"])
+            self.assertEqual([34, 46], meta["supported_formats"])
+            atlas = json.loads(legacy.read("assets/minecraft/atlases/blocks.json"))
+            textures = {source.get("resource") for source in atlas["sources"]}
+            paper = json.loads(legacy.read("assets/minecraft/models/item/paper.json"))
+            overrides = {entry["model"]: entry["predicate"]["custom_model_data"] for entry in paper["overrides"]}
+            self.assertEqual(len(overrides), len(set(overrides.values())))
+            for model_id, _ in compiler.bbmodels():
+                self.assertIn("ultimatechristmas:item/" + model_id, textures)
+                texture = "assets/ultimatechristmas/textures/item/" + model_id + ".png"
+                self.assertEqual(modern.read(texture), legacy.read(texture))
+                rig = json.loads((Path(compiler.RIGS_DIR) / (model_id + ".json")).read_text())
+                for bone in rig["bones"]:
+                    key = bone["model"]
+                    if key is None:
+                        continue
+                    namespace, name = key.split(":")
+                    prefix = "assets/" + namespace
+                    source = prefix + "/models/" + name + ".json"
+                    self.assertEqual(modern.read(source), legacy.read(source))
+                    self.assertEqual(modern.read(source), legacy.read(prefix + "/models/item/" + name + ".json"))
+                    definition = json.loads(legacy.read(prefix + "/items/" + name + ".json"))
+                    self.assertEqual({"type": "minecraft:model", "model": key}, definition["model"])
+                    self.assertEqual(compiler.legacy_model_id(key), overrides[key])
+
     def test_zip_bytes_do_not_change_with_file_timestamps(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

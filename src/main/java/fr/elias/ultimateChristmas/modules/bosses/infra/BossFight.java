@@ -86,6 +86,11 @@ public final class BossFight {
         if (mob.getAttribute(Attribute.SCALE) != null) {
             mob.getAttribute(Attribute.SCALE).setBaseValue(type.hitboxScale());
         }
+        // A configured zombie boss must not create untracked vanilla reinforcements.
+        if (mob instanceof org.bukkit.entity.Zombie) {
+            var reinforcement = mob.getAttribute(Attribute.SPAWN_REINFORCEMENTS);
+            if (reinforcement != null) reinforcement.setBaseValue(0);
+        }
         mob.setGlowing(type.glowing());
         mob.setRemoveWhenFarAway(false);
         // Encounters are runtime-owned; do not save an untracked boss across a crash.

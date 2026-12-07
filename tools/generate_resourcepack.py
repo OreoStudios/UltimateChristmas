@@ -31,6 +31,7 @@ import json
 import os
 import math
 import zipfile
+import zlib
 from pathlib import Path
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -39,6 +40,8 @@ RIGS_DIR = os.path.normpath(os.path.join(ROOT, "..", "src", "main", "resources",
 PACK_DIR = os.path.normpath(os.path.join(ROOT, "..", "build", "resourcepack"))
 BUNDLED_ZIP = os.path.normpath(os.path.join(
     ROOT, "..", "src", "main", "resources", "pack", "UltimateChristmas-Models.zip"))
+
+LEGACY_ZIP = os.path.join(os.path.dirname(BUNDLED_ZIP), "UltimateChristmas-Models-Legacy.zip")
 
 NAMESPACE = "ultimatechristmas"
 COORD_MIN, COORD_MAX = -16.0, 32.0  # vanilla item-model element coordinate limit
@@ -355,6 +358,7 @@ def main():
                  "description": "UltimateChristmas Grinch, minions and Santa"}}, indent=2))
 
     zip_pack()
+    zip_legacy_pack()
     print("Compiled %d model(s):" % len(compiled))
     for model_id, bone_count, anims in compiled:
         print("  %-20s %2d bones, animations: %s"
@@ -376,6 +380,65 @@ def zip_pack():
                                        date_time=(2026, 1, 1, 0, 0, 0))
                 info.compress_type = zipfile.ZIP_DEFLATED
                 zf.writestr(info, Path(full).read_bytes())
+
+
+def legacy_model_id(key):
+    # Keep in sync with LegacyModelIds.java. Integers below 2^24 are exact in
+    # the old float-valued CustomModelData predicates.
+    return 1_000_000 + zlib.crc32(key.encode("utf-8")) % 14_000_000
+
+
+def zip_legacy_pack():
+    """Generate an independent 1.21–1.21.4 pack without changing modern bytes."""
+    with zipfile.ZipFile(BUNDLED_ZIP) as modern:
+        entries = {name: modern.read(name) for name in modern.namelist()}
+    def put(name, value):
+        entries[name] = json.dumps(value, indent=2).encode("utf-8")
+
+    put("pack.mcmeta", {"pack": {"pack_format": 46, "supported_formats": [34, 46],
+                               "description": "UltimateChristmas models - Java 1.21 to 1.21.4"}})
+    # 1.21.2/3 item_model resolves models/item/<key>, whereas 1.21.4
+    # resolves items/<key>. Provide both paths for the same rig key.
+    prefix = "assets/" + NAMESPACE + "/models/boss/"
+    overrides = []
+    used_ids = set()
+    for path in sorted(list(entries)):
+        if not path.startswith(prefix) or not path.endswith(".json"):
+            continue
+        bone = path[len(prefix):-5]
+        key = NAMESPACE + ":boss/" + bone
+        entries["assets/" + NAMESPACE + "/models/item/boss/" + bone + ".json"] = entries[path]
+        put("assets/" + NAMESPACE + "/items/boss/" + bone + ".json",
+            {"model": {"type": "minecraft:model", "model": key}})
+        number = legacy_model_id(key)
+        if number in used_ids:
+            raise ValueError("Legacy CustomModelData collision: " + key)
+        used_ids.add(number)
+        overrides.append({"predicate": {"custom_model_data": number}, "model": key})
+
+    # For 1.21/1.21.1, before the item_model component existed.
+    overrides.sort(key=lambda entry: entry["predicate"]["custom_model_data"])
+    put("assets/minecraft/models/item/paper.json",
+        {"parent": "minecraft:item/generated",
+         "textures": {"layer0": "minecraft:item/paper"}, "overrides": overrides})
+
+    # Explicitly register every embedded texture in the pre-1.21.11 blocks
+    # atlas. This avoids missing sprites when a server merges custom packs.
+    atlas = "assets/minecraft/atlases/blocks.json"
+    sources = json.loads(entries[atlas]).get("sources", []) if atlas in entries else []
+    texture_prefix = "assets/" + NAMESPACE + "/textures/item/"
+    for path in sorted(entries):
+        if path.startswith(texture_prefix) and path.endswith(".png"):
+            texture = NAMESPACE + ":item/" + path[len(texture_prefix):-4]
+            sources.append({"type": "minecraft:single", "resource": texture})
+    put(atlas, {"sources": sources})
+
+    os.makedirs(os.path.dirname(LEGACY_ZIP), exist_ok=True)
+    with zipfile.ZipFile(LEGACY_ZIP, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, data in sorted(entries.items()):
+            info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            zf.writestr(info, data)
 
 
 def write_manifest():
