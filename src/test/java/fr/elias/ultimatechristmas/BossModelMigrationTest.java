@@ -56,9 +56,11 @@ class BossModelMigrationTest {
                 bosses:
                   krampus:
                     health: 500
+                    abilities: [roar]
                     model: {provider: none, id: custom_krampus}
                   frost_monarch:
                     speed: 0.17
+                    abilities: [frost, roar, summon, leap]
                 """);
         assertTrue(BossModelMigration.migrate(file, getClass().getResourceAsStream("/modules/bosses.yml")));
         var config = YamlConfiguration.loadConfiguration(file.toFile());
@@ -69,6 +71,8 @@ class BossModelMigrationTest {
         assertEquals("frost_monarch", config.getString("bosses.frost_monarch.model.id"));
         assertEquals("frost", config.getString("bosses.frost_monarch.model.ability-animations.frost"));
         assertEquals(.17, config.getDouble("bosses.frost_monarch.speed"));
+        assertEquals(java.util.List.of("roar"), config.getStringList("bosses.krampus.abilities"));
+        assertTrue(config.getStringList("bosses.frost_monarch.abilities").contains("ice_lance"));
         assertFalse(config.contains("bosses.grinch"));
         assertFalse(BossModelMigration.migrate(file, getClass().getResourceAsStream("/modules/bosses.yml")));
     }

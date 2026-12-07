@@ -93,12 +93,14 @@ class ModelCompilerTest(unittest.TestCase):
     def test_expansion_bosses_have_complete_rigs(self):
         required = {"idle", "walk", "run", "attack", "spawn", "hurt", "death",
                     "rage", "victory", "summon", "roar", "frost", "leap"}
+        special = {"krampus": {"claw_swipe", "chain_pull", "ground_slam", "horn_charge"},
+                   "frost_monarch": {"ice_slash", "ice_lance", "glacial_burst", "frozen_prison"}}
         for boss in ("krampus", "frost_monarch"):
             source = json.loads((Path(compiler.MODELS_DIR) / (boss + ".bbmodel")).read_text())
             rig = json.loads((Path(compiler.RIGS_DIR) / (boss + ".json")).read_text())
             self.assertGreaterEqual(len(source["elements"]), 60)
             self.assertGreaterEqual(len(rig["bones"]), 15)
-            self.assertEqual(required, set(rig["animations"]))
+            self.assertEqual(required | special[boss], set(rig["animations"]))
             bone_names = {bone["name"] for bone in rig["bones"]}
             for clip in rig["animations"].values():
                 self.assertGreater(clip["length"], 0)
@@ -109,6 +111,22 @@ class ModelCompilerTest(unittest.TestCase):
                         self.assertTrue(all(0 <= frame[0] <= clip["length"] + 1e-6 for frame in frames))
             self.assertTrue(rig["animations"]["death"]["hold"])
             self.assertTrue(rig["animations"]["walk"]["loop"])
+            # -Z faces forward; positive arm pitch moves a hanging hand forward,
+            # negative torso pitch leans an upright body forward.
+            run = rig["animations"]["run"]["bones"]
+            self.assertTrue(all(frame[1] < 0 for frame in run["body"]["rotation"]))
+            attack = rig["animations"]["attack"]
+            arm = attack["bones"]["arm_right"]["rotation"]
+            self.assertGreater(max(frame[1] for frame in arm), 55)
+            self.assertEqual(0, arm[-1][1])
+            for side in ("left", "right"):
+                self.assertIn("position", rig["animations"]["walk"]["bones"]["leg_" + side])
+            if boss == "krampus":
+                self.assertLess(min(frame[1] for frame in rig["animations"]["roar"]["bones"]["jaw"]["rotation"]), -20)
+            else:
+                strike = max(arm, key=lambda frame: frame[0] == attack["length"] / 2)
+                weapon = min(attack["bones"]["weapon"]["rotation"], key=lambda frame: abs(frame[0] - strike[0]))
+                self.assertLess(weapon[1], -90)
 
     def test_zip_bytes_do_not_change_with_file_timestamps(self):
         with tempfile.TemporaryDirectory() as folder:

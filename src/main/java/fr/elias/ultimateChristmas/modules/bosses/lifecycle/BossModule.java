@@ -69,6 +69,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
     private volatile BossParameters parameters;
 
     private int abilityCounter;
+    private final Map<UUID, BossFight> pendingAbilities = new LinkedHashMap<>();
     private final Map<UUID, BossType.ModelSettings> modelSettings = new LinkedHashMap<>();
     private final Map<UUID, UUID> summonedOwners = new LinkedHashMap<>();
     private final Map<UUID, Long> minionDeadlines = new LinkedHashMap<>();
@@ -121,6 +122,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         }
         for (UUID id : ownedModels) platform.modelRenderer().detach(id);
         fights.clear();
+        pendingAbilities.clear();
         modelSettings.clear();
         summonedOwners.clear();
         minionDeadlines.clear();
@@ -254,17 +256,29 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         List<String> abilities = fight.type().abilities();
         if (abilities.isEmpty() || !fight.alive()) return;
         Mob mob = fight.entity();
+        UUID id = mob.getUniqueId();
+        if (pendingAbilities.containsKey(id)) return;
         String ability = abilities.get(ThreadLocalRandom.current().nextInt(abilities.size()));
+        boolean special = BossAbilities.isSpecial(ability);
+        var cast = special ? BossAbilities.prepareSpecial(ability, mob) : null;
+        if (special && cast == null) return;
         String clip = fight.type().modelSettings().abilityClips().get(ability.toLowerCase(Locale.ROOT));
         if (clip == null) clip = fight.type().modelSettings().abilityClips().get(BossAbilities.canonicalName(ability));
-        boolean animated = platform.modelRenderer().play(mob.getUniqueId(), clip, 40);
-        long windup = animated ? Math.min(40, Math.round(
-                platform.modelRenderer().animationLength(mob.getUniqueId(), clip) * 10)) : 0;
+        boolean animated = platform.modelRenderer().play(id, clip, 40);
+        long windup = special ? (animated ? Math.max(1, Math.min(40, Math.round(
+                platform.modelRenderer().animationLength(id, clip) * 10))) : cast.windupTicks())
+                : animated ? Math.min(40, Math.round(platform.modelRenderer().animationLength(id, clip) * 10)) : 0;
+        if (special) BossAbilities.telegraph(cast);
+        pendingAbilities.put(id, fight);
         later(() -> {
-            if (!running || !fight.alive() || fight.expired(System.currentTimeMillis())
-                    || !fights.containsKey(mob.getUniqueId())) return;
+            if (!pendingAbilities.remove(id, fight) || !running || !fight.alive()
+                    || fight.expired(System.currentTimeMillis()) || fights.get(id) != fight) return;
+            if (special) {
+                BossAbilities.impactSpecial(cast, mob, fight.type().attackDamage());
+                return;
+            }
             int requested = fight.type().minionTypes().isEmpty() ? 2 : fight.type().minionTypes().size();
-            long existing = summonedOwners.values().stream().filter(mob.getUniqueId()::equals).count();
+            long existing = summonedOwners.values().stream().filter(id::equals).count();
             int count = fight.type().lifetime().summonBudget(requested, existing);
             BossAbilities.run(ability, mob, count, minion -> configureMinion(fight, minion));
         }, Math.max(1, windup));

@@ -9,6 +9,9 @@
 #  who actually fought it.
 #
 #  Abilities (use any mix): roar  frost  leap  summon
+#  Krampus: claw_swipe, chain_pull, ground_slam, horn_charge
+#  Frost Monarch: ice_slash, ice_lance, glacial_burst, frozen_prison
+#  Special damage scales with attack-damage; visible marked areas can be dodged.
 #
 #  CUSTOM ANIMATED MODELS (optional)
 #  A boss can wear a Blockbench model with animations. Three providers:
@@ -58,7 +61,7 @@
 # ============================================================================
 
 # Seconds between a boss using one of its abilities.
-model-assets-revision: boss-expansion-4.1.11
+model-assets-revision: boss-expansion-combat-4.1.11
 
 ability-interval-seconds: 12
 
@@ -300,7 +303,7 @@ bosses:
     speed: 0.32
     attack-damage: 12
     glowing: true
-    abilities: [roar, leap, summon, frost]
+    abilities: [roar, leap, summon, frost, claw_swipe, chain_pull, ground_slam, horn_charge]
     reward-top-contributors: 5
     hitbox-scale: 1.25
     model:
@@ -327,6 +330,10 @@ bosses:
         roar: roar
         frost: frost
         leap: leap
+        claw_swipe: claw_swipe
+        chain_pull: chain_pull
+        ground_slam: ground_slam
+        horn_charge: horn_charge
     spawn-messages:
       - "&4Krampus:&7 The naughty will be punished!"
     death-messages:
@@ -368,7 +375,7 @@ bosses:
     speed: 0.28
     attack-damage: 10
     glowing: true
-    abilities: [frost, roar, summon, leap]
+    abilities: [frost, roar, summon, leap, ice_slash, ice_lance, glacial_burst, frozen_prison]
     reward-top-contributors: 8
     hitbox-scale: 1.35
     model:
@@ -395,6 +402,10 @@ bosses:
         roar: roar
         frost: frost
         leap: leap
+        ice_slash: ice_slash
+        ice_lance: ice_lance
+        glacial_burst: glacial_burst
+        frozen_prison: frozen_prison
     spawn-messages:
       - "&b&lThe Frost Monarch:&7 Kneel before eternal winter."
     death-messages:

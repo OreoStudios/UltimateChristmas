@@ -20,6 +20,14 @@ KRAMPUS AND FROST MONARCH (4.1.11)
   frost_monarch.bbmodel: armoured ice king with crown, sword and articulated cape.
   Both: idle, walk, run, attack, spawn, hurt, death, rage, victory,
         summon, roar, frost, leap.
+  Krampus specials: claw_swipe (cone), chain_pull (pull), ground_slam (radius),
+    horn_charge (line and forward lunge).
+  Frost Monarch specials: ice_slash (cone), ice_lance (line), glacial_burst
+    (radius and slow), frozen_prison (marked ground zone and strong slow).
+  All eight specials have matching one-shot clips and fixed warning footprints.
+  Damage scales with attack-damage; remove names from abilities to disable them.
+  Existing non-stock ability lists are retained; exact stock lists gain specials.
+  Vanilla provider: none still uses the particle warnings and timed impacts.
   /christmas boss spawn krampus
   /christmas boss spawn frost_monarch
   /christmas boss animate krampus roar
@@ -100,7 +108,7 @@ unchanged bundle, local edits survive a restart; missing files are restored.
 
 The safe bosses.yml migration adds only missing model defaults and repairs
 flattened coordinate lists. It backs up the original file beside it as
-bosses.yml.before-boss-expansion-4.1.11. Explicit provider, entity type,
+bosses.yml.before-boss-expansion-combat-4.1.11. Explicit provider, entity type,
 speed, hitbox, minion, reward and other settings are never replaced. Older
 backups can be used to recover settings lost by the previous migration.
 
