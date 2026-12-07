@@ -68,7 +68,7 @@ public final class ResourcePackSender implements Listener {
     private static byte[] sha1(File file, Plugin plugin) {
         if (file == null || !file.isFile()) {
             plugin.getLogger().warning("resource-pack.url is set but "
-                    + "pack/UltimateChristmas-Models.zip is missing; sending without a hash.");
+                    + "the selected model pack is missing; sending without a hash.");
             return null;
         }
         try {

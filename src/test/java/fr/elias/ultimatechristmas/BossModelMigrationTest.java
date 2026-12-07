@@ -20,7 +20,10 @@ class BossModelMigrationTest {
                     speed: 0.30
                     spawn: {world: winter, x: 12, y: 70, z: 24}
                     rewards: {custom: {weight: 1, shards: 321}}
-                    model: {id: grinch, animations: {spawn: laugh}}
+                    entity-type: ZOMBIE
+                    model: {id: custom_grinch, provider: none, animations: {spawn: laugh}}
+                    minions: {max-alive: 2, despawn-after-seconds: 33}
+                    auto-spawn: {locations: [Christmas, -94, 98, 121]}
                   custom_boss: {health: 333, speed: 0.11}
                 """);
         String before = Files.readString(file);
@@ -29,7 +32,13 @@ class BossModelMigrationTest {
         assertEquals(777, config.getInt("bosses.grinch.health"));
         assertEquals(12, config.getInt("bosses.grinch.spawn.x"));
         assertEquals(321, config.getInt("bosses.grinch.rewards.custom.shards"));
-        assertEquals(.18, config.getDouble("bosses.grinch.speed"));
+        assertEquals(.30, config.getDouble("bosses.grinch.speed"));
+        assertEquals("ZOMBIE", config.getString("bosses.grinch.entity-type"));
+        assertEquals("none", config.getString("bosses.grinch.model.provider"));
+        assertEquals("custom_grinch", config.getString("bosses.grinch.model.id"));
+        assertEquals(2, config.getInt("bosses.grinch.minions.max-alive"));
+        assertEquals(33, config.getInt("bosses.grinch.minions.despawn-after-seconds"));
+        assertEquals("Christmas", config.getMapList("bosses.grinch.auto-spawn.locations").getFirst().get("world"));
         assertEquals(.11, config.getDouble("bosses.custom_boss.speed"));
         assertEquals("death", config.getString("bosses.grinch.model.animations.death"));
         assertEquals(3, config.getStringList("bosses.grinch.minions.types").size());

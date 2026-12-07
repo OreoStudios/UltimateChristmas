@@ -42,7 +42,12 @@ public final class RiggedEntity {
             if (!bone.hasModel()) continue;
             ItemStack item = new ItemStack(Material.PAPER);
             ItemMeta meta = item.getItemMeta();
-            meta.setItemModel(bone.model());
+            try {
+                meta.setItemModel(bone.model());
+            } catch (NoSuchMethodError legacyApi) {
+                // 1.21/1.21.1 use the legacy pack's paper overrides instead.
+                meta.setCustomModelData(LegacyModelIds.forKey(bone.model().toString()));
+            }
             item.setItemMeta(meta);
             ItemDisplay display = base.getWorld().spawn(base.getLocation(), ItemDisplay.class, spawned -> {
                 spawned.setItemStack(item);

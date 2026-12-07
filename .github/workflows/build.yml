@@ -74,3 +74,11 @@ jobs:
           path: target/UltimateChristmas-*.jar
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload both resource packs
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltimateChristmas-ResourcePacks
+          path: src/main/resources/pack/UltimateChristmas-Models*.zip
+          if-no-files-found: error
+          retention-days: 14

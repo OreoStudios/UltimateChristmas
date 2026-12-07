@@ -58,7 +58,7 @@
 # ============================================================================
 
 # Seconds between a boss using one of its abilities.
-model-assets-revision: grinch-remastered-20261116
+model-assets-revision: grinch-config-safe-20261207
 
 ability-interval-seconds: 12
 
@@ -95,6 +95,7 @@ bosses:
       locations: []
       #  - { world: world, x: 100, y: 65, z: -50 }
       #  - "world,200,65,100"
+      # Add your current position with /christmas boss addlocation grinch.
     # Requires WorldGuard; triggers only when a player ENTERS this region.
     region-trigger:
       enabled: false

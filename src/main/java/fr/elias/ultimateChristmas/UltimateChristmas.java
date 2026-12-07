@@ -158,13 +158,17 @@ public final class UltimateChristmas extends JavaPlugin {
         modelTask = getServer().getScheduler().runTaskTimer(this, modelRenderer::tickAll, 1L, 1L);
 
         // Optionally push the model resource pack to players on join.
+        String minecraftVersion = org.bukkit.Bukkit.getBukkitVersion();
+        String packFile = fr.elias.ultimateChristmas.core.model.ModelPackVersion.filename(minecraftVersion);
+        String packUrl = fr.elias.ultimateChristmas.core.model.ModelPackVersion.url(minecraftVersion,
+                configs.main().getString("resource-pack.url", ""),
+                configs.main().getString("resource-pack.legacy-url", ""));
         var packSender = fr.elias.ultimateChristmas.core.model.ResourcePackSender.createIfConfigured(
-                this, configs.main().getString("resource-pack.url", ""),
-                configs.main().getBoolean("resource-pack.required", false),
-                new File(getDataFolder(), "pack/UltimateChristmas-Models.zip"));
+                this, packUrl, configs.main().getBoolean("resource-pack.required", false),
+                new File(getDataFolder(), "pack/" + packFile));
         if (packSender != null) {
             getServer().getPluginManager().registerEvents(packSender, this);
-            getLogger().info("Sending the model resource pack to players on join.");
+            getLogger().info("Sending " + packFile + " to players on join.");
         }
         return true;
     }

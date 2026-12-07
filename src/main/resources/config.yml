@@ -65,6 +65,10 @@ storage:
 # see the models).
 resource-pack:
   url: ""
+  # Optional separate URL for servers running 1.21 through 1.21.4.
+  # Host pack/UltimateChristmas-Models-Legacy.zip here. If blank, url above
+  # must point to the legacy ZIP on those servers (or both URLs can be blank).
+  legacy-url: ""
   # Require it (kicks players who decline). Usually false.
   required: false
 

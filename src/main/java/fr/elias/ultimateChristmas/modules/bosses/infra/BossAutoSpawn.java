@@ -1,5 +1,6 @@
 package fr.elias.ultimateChristmas.modules.bosses.infra;
 
+import fr.elias.ultimateChristmas.core.config.BossSpawnLocations;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -29,7 +30,7 @@ public record BossAutoSpawn(boolean enabled, int intervalSeconds, int respawnSec
         List<Location> locations = new ArrayList<>();
         List<?> raw = config.getList("locations");
         if (raw != null) {
-            for (Object entry : raw) {
+            for (Object entry : BossSpawnLocations.normalize(raw)) {
                 Location location = readLocation(entry);
                 if (location == null) {
                     logger.warning("Invalid boss auto-spawn location (world must be loaded): " + entry);
@@ -59,25 +60,26 @@ public record BossAutoSpawn(boolean enabled, int intervalSeconds, int respawnSec
         try {
             if (raw instanceof String csv) {
                 String[] fields = csv.split(",");
-                if (fields.length < 4) return null;
+                if (fields.length != 4) return null;
                 World world = Bukkit.getWorld(fields[0].trim());
-                return world == null ? null : new Location(world,
-                        Double.parseDouble(fields[1].trim()),
-                        Double.parseDouble(fields[2].trim()),
-                        Double.parseDouble(fields[3].trim()));
+                return validated(world, Double.parseDouble(fields[1].trim()),
+                        Double.parseDouble(fields[2].trim()), Double.parseDouble(fields[3].trim()));
             }
             if (raw instanceof Map<?, ?> map) {
                 Object name = map.get("world");
                 World world = name == null ? null : Bukkit.getWorld(String.valueOf(name));
-                return world == null ? null : new Location(world,
-                        Double.parseDouble(String.valueOf(map.get("x"))),
-                        Double.parseDouble(String.valueOf(map.get("y"))),
-                        Double.parseDouble(String.valueOf(map.get("z"))));
+                return validated(world, Double.parseDouble(String.valueOf(map.get("x"))),
+                        Double.parseDouble(String.valueOf(map.get("y"))), Double.parseDouble(String.valueOf(map.get("z"))));
             }
         } catch (IllegalArgumentException exception) {
             return null;
         }
         return null;
+    }
+
+    private static Location validated(World world, double x, double y, double z) {
+        if (world == null || !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return null;
+        return new Location(world, x, y, z);
     }
 
     public Location pickLocation() {
