@@ -91,6 +91,15 @@ public final class BossFight {
             var reinforcement = mob.getAttribute(Attribute.SPAWN_REINFORCEMENTS);
             if (reinforcement != null) reinforcement.setBaseValue(0);
         }
+        // Piglin brutes (Krampus) zombify outside piglin-safe dimensions.
+        // Conversion replaces the entity UUID, losing the encounter and display rig.
+        // Keep configured piglin/hoglin bosses stable even with provider: none.
+        if (mob instanceof org.bukkit.entity.PiglinAbstract piglin) {
+            piglin.setImmuneToZombification(true);
+        }
+        if (mob instanceof org.bukkit.entity.Hoglin hoglin) {
+            hoglin.setImmuneToZombification(true);
+        }
         mob.setGlowing(type.glowing());
         mob.setRemoveWhenFarAway(false);
         // Encounters are runtime-owned; do not save an untracked boss across a crash.

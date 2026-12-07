@@ -32,6 +32,12 @@ KRAMPUS AND FROST MONARCH (4.1.11)
   /christmas boss spawn frost_monarch
   /christmas boss animate krampus roar
   /christmas boss animate frost_monarch frost
+  Krampus keeps its configured PIGLIN_BRUTE entity in the Overworld:
+  boss piglins and hoglins are immune to zombification, and vanilla entity
+  transformations are cancelled for live bosses and encounter-owned summons.
+  Test by keeping Krampus loaded in an Overworld for at least 60 seconds;
+  its model, boss bar and encounter must remain intact. Repeat with provider:
+  none to verify the vanilla base remains a piglin brute.
   Both use the built-in display renderer; set model.provider: none to use
   vanilla entities. Existing stats and ability behavior remain configurable.
 

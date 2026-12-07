@@ -87,6 +87,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         running = true;
         loadTypes();
         listen(new CombatListener());
+        listen(new EncounterTransformListener());
         listen(new EncounterLoadListener());
         // Clear legacy persistent entities left by an interrupted old encounter.
         for (var world : Bukkit.getWorlds()) {
@@ -371,6 +372,19 @@ public final class BossModule extends FeatureModule implements BossService, Boss
                 || (entity.hasMetadata("uc_boss_minion") && !summonedOwners.containsKey(id))) {
             platform.modelRenderer().detach(id);
             entity.remove();
+        }
+    }
+
+    /** Vanilla conversions replace the UUID and break the encounter's ownership.
+     * Only live bosses and encounter-owned summons are protected; ordinary mobs
+     * retain their normal transformations. */
+    private final class EncounterTransformListener implements Listener {
+        @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+        public void onTransform(org.bukkit.event.entity.EntityTransformEvent event) {
+            UUID id = event.getEntity().getUniqueId();
+            if (fights.containsKey(id) || summonedOwners.containsKey(id)) {
+                event.setCancelled(true);
+            }
         }
     }
 
