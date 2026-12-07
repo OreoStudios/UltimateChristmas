@@ -1,11 +1,11 @@
 UltimateChristmas 4.1 - remastered boss models
 =============================================
 
-The built-in display provider renders all five models without a model plugin.
+The built-in display provider renders all seven models without a model plugin.
 The client must load the generated resource pack. ModelEngine and BetterModel
 remain optional providers, configured separately.
 
-Bundled Bedrock cube projects, each with an embedded 256 x 256 pixel atlas:
+Bundled cube projects with embedded pixel atlases:
   grinch.bbmodel: idle, walk, run, attack, laugh, summon, steal, hurt, rage,
                   death, celebrate
   grinch_minion_sneaky.bbmodel
@@ -14,6 +14,18 @@ Bundled Bedrock cube projects, each with an embedded 256 x 256 pixel atlas:
     Each minion: idle, walk, run, attack, laugh, carry_present, hurt, death.
   santa_claus.bbmodel: idle, walk, wave, laugh, drop_gift, give_gift,
                        interact, celebrate
+
+KRAMPUS AND FROST MONARCH (4.1.11)
+  krampus.bbmodel: horned demon with sack, chains, fangs and articulated jaw.
+  frost_monarch.bbmodel: armoured ice king with crown, sword and articulated cape.
+  Both: idle, walk, run, attack, spawn, hurt, death, rage, victory,
+        summon, roar, frost, leap.
+  /christmas boss spawn krampus
+  /christmas boss spawn frost_monarch
+  /christmas boss animate krampus roar
+  /christmas boss animate frost_monarch frost
+  Both use the built-in display renderer; set model.provider: none to use
+  vanilla entities. Existing stats and ability behavior remain configurable.
 
 SANTA (modules/santa.yml, model section)
   idle/walk: while resting / strolling around his spawn point
@@ -88,7 +100,7 @@ unchanged bundle, local edits survive a restart; missing files are restored.
 
 The safe bosses.yml migration adds only missing model defaults and repairs
 flattened coordinate lists. It backs up the original file beside it as
-bosses.yml.before-grinch-config-safe-20261207. Explicit provider, entity type,
+bosses.yml.before-boss-expansion-4.1.11. Explicit provider, entity type,
 speed, hitbox, minion, reward and other settings are never replaced. Older
 backups can be used to recover settings lost by the previous migration.
 
@@ -105,7 +117,7 @@ source of truth; do not edit generated rigs or item models in the repository.
 The compiler supports cube geometry, per-face UVs, arbitrary ZYX cube/bone
 rest rotations, numeric rotation/position/scale tracks and loop/once/hold.
 It rejects unbaked expressions and unsupported interpolation instead of
-silently dropping them. Preserve Bedrock format for these source projects.
+silently dropping them. Keep cube geometry, embedded texture and bone hierarchy when editing.
 
 The built-in runtime is tested against poses captured from Blockbench, including
 blink scaling and rotated cube leaves. Those tests do not replace a client

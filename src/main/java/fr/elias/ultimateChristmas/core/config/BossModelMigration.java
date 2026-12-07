@@ -14,8 +14,8 @@ import java.util.List;
 
 /** Add missing remaster defaults without replacing administrator settings. */
 public final class BossModelMigration {
-    public static final String REVISION = "grinch-config-safe-20261207";
-    private static final List<String> IDS = List.of("grinch", "grinch_sneaky", "grinch_strong", "grinch_crazy");
+    public static final String REVISION = "boss-expansion-4.1.11";
+    private static final List<String> IDS = List.of("grinch", "grinch_sneaky", "grinch_strong", "grinch_crazy", "krampus", "frost_monarch");
     private BossModelMigration() { }
 
     public static boolean migrate(Path file, InputStream bundled) throws Exception {
@@ -35,7 +35,7 @@ public final class BossModelMigration {
                 for (String id : IDS) {
                     String path = "bosses." + id;
                     if (!current.contains(path)) {
-                        if (needsVariants && !id.equals("grinch")) {
+                        if (needsVariants && List.of("grinch_sneaky", "grinch_strong", "grinch_crazy").contains(id)) {
                             addMissing(current, defaults.getConfigurationSection(path), path);
                         }
                     } else if (current.isConfigurationSection(path)) {

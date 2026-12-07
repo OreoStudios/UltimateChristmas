@@ -49,6 +49,31 @@ class BossModelMigrationTest {
     }
 
     @Test
+    void expansionAddsMissingModelsButPreservesExplicitVanillaAndCustomModels() throws Exception {
+        Path file = directory.resolve("bosses.yml");
+        Files.writeString(file, """
+                model-assets-revision: grinch-config-safe-20261207
+                bosses:
+                  krampus:
+                    health: 500
+                    model: {provider: none, id: custom_krampus}
+                  frost_monarch:
+                    speed: 0.17
+                """);
+        assertTrue(BossModelMigration.migrate(file, getClass().getResourceAsStream("/modules/bosses.yml")));
+        var config = YamlConfiguration.loadConfiguration(file.toFile());
+        assertEquals("none", config.getString("bosses.krampus.model.provider"));
+        assertEquals("custom_krampus", config.getString("bosses.krampus.model.id"));
+        assertEquals(500, config.getInt("bosses.krampus.health"));
+        assertEquals("display", config.getString("bosses.frost_monarch.model.provider"));
+        assertEquals("frost_monarch", config.getString("bosses.frost_monarch.model.id"));
+        assertEquals("frost", config.getString("bosses.frost_monarch.model.ability-animations.frost"));
+        assertEquals(.17, config.getDouble("bosses.frost_monarch.speed"));
+        assertFalse(config.contains("bosses.grinch"));
+        assertFalse(BossModelMigration.migrate(file, getClass().getResourceAsStream("/modules/bosses.yml")));
+    }
+
+    @Test
     void aSlowerGrinchStaysSlowAndInvalidYamlIsNotOverwritten() throws Exception {
         Path file = directory.resolve("bosses.yml");
         Files.writeString(file, "bosses:\n  grinch:\n    speed: 0.12\n");

@@ -90,6 +90,26 @@ class ModelCompilerTest(unittest.TestCase):
                     self.assertEqual({"type": "minecraft:model", "model": key}, definition["model"])
                     self.assertEqual(compiler.legacy_model_id(key), overrides[key])
 
+    def test_expansion_bosses_have_complete_rigs(self):
+        required = {"idle", "walk", "run", "attack", "spawn", "hurt", "death",
+                    "rage", "victory", "summon", "roar", "frost", "leap"}
+        for boss in ("krampus", "frost_monarch"):
+            source = json.loads((Path(compiler.MODELS_DIR) / (boss + ".bbmodel")).read_text())
+            rig = json.loads((Path(compiler.RIGS_DIR) / (boss + ".json")).read_text())
+            self.assertGreaterEqual(len(source["elements"]), 60)
+            self.assertGreaterEqual(len(rig["bones"]), 15)
+            self.assertEqual(required, set(rig["animations"]))
+            bone_names = {bone["name"] for bone in rig["bones"]}
+            for clip in rig["animations"].values():
+                self.assertGreater(clip["length"], 0)
+                self.assertTrue(clip["bones"])
+                self.assertTrue(set(clip["bones"]).issubset(bone_names))
+                for channels in clip["bones"].values():
+                    for frames in channels.values():
+                        self.assertTrue(all(0 <= frame[0] <= clip["length"] + 1e-6 for frame in frames))
+            self.assertTrue(rig["animations"]["death"]["hold"])
+            self.assertTrue(rig["animations"]["walk"]["loop"])
+
     def test_zip_bytes_do_not_change_with_file_timestamps(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

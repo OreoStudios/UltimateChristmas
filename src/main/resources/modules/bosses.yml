@@ -58,7 +58,7 @@
 # ============================================================================
 
 # Seconds between a boss using one of its abilities.
-model-assets-revision: grinch-config-safe-20261207
+model-assets-revision: boss-expansion-4.1.11
 
 ability-interval-seconds: 12
 
@@ -302,6 +302,31 @@ bosses:
     glowing: true
     abilities: [roar, leap, summon, frost]
     reward-top-contributors: 5
+    hitbox-scale: 1.25
+    model:
+      id: krampus
+      provider: display
+      scale: 1.0
+      offset-y: 0.0
+      yaw-offset: 180
+      run-speed-threshold: 0.3
+      movement-animation-speed: 1.0
+      animations:
+        idle: idle
+        walk: walk
+        run: run
+        attack: attack
+        spawn: spawn
+        hurt: hurt
+        death: death
+        rage: rage
+        victory: victory
+      rage-health-threshold: .35
+      ability-animations:
+        summon: summon
+        roar: roar
+        frost: frost
+        leap: leap
     spawn-messages:
       - "&4Krampus:&7 The naughty will be punished!"
     death-messages:
@@ -345,6 +370,31 @@ bosses:
     glowing: true
     abilities: [frost, roar, summon, leap]
     reward-top-contributors: 8
+    hitbox-scale: 1.35
+    model:
+      id: frost_monarch
+      provider: display
+      scale: 1.0
+      offset-y: 0.0
+      yaw-offset: 180
+      run-speed-threshold: 0.27
+      movement-animation-speed: 1.0
+      animations:
+        idle: idle
+        walk: walk
+        run: run
+        attack: attack
+        spawn: spawn
+        hurt: hurt
+        death: death
+        rage: rage
+        victory: victory
+      rage-health-threshold: .35
+      ability-animations:
+        summon: summon
+        roar: roar
+        frost: frost
+        leap: leap
     spawn-messages:
       - "&b&lThe Frost Monarch:&7 Kneel before eternal winter."
     death-messages:
