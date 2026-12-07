@@ -14,8 +14,8 @@ import java.util.List;
 
 /** Add missing remaster defaults without replacing administrator settings. */
 public final class BossModelMigration {
-    public static final String REVISION = "grinch-config-safe-20261207";
-    private static final List<String> IDS = List.of("grinch", "grinch_sneaky", "grinch_strong", "grinch_crazy");
+    public static final String REVISION = "boss-expansion-combat-4.1.11";
+    private static final List<String> IDS = List.of("grinch", "grinch_sneaky", "grinch_strong", "grinch_crazy", "krampus", "frost_monarch");
     private BossModelMigration() { }
 
     public static boolean migrate(Path file, InputStream bundled) throws Exception {
@@ -35,11 +35,21 @@ public final class BossModelMigration {
                 for (String id : IDS) {
                     String path = "bosses." + id;
                     if (!current.contains(path)) {
-                        if (needsVariants && !id.equals("grinch")) {
+                        if (needsVariants && List.of("grinch_sneaky", "grinch_strong", "grinch_crazy").contains(id)) {
                             addMissing(current, defaults.getConfigurationSection(path), path);
                         }
                     } else if (current.isConfigurationSection(path)) {
                         addMissing(current, defaults.getConfigurationSection(path + ".model"), path + ".model");
+                        // Only expand the original stock rotation. Preserve intentionally customized or empty lists.
+                        List<String> oldAbilities = switch (id) {
+                            case "krampus" -> List.of("roar", "leap", "summon", "frost");
+                            case "frost_monarch" -> List.of("frost", "roar", "summon", "leap");
+                            default -> null;
+                        };
+                        if (oldAbilities != null && (!current.contains(path + ".abilities")
+                                || oldAbilities.equals(current.getStringList(path + ".abilities")))) {
+                            current.set(path + ".abilities", defaults.getStringList(path + ".abilities"));
+                        }
                         if (!current.contains(path + ".hitbox-scale")) {
                             current.set(path + ".hitbox-scale", defaults.getDouble(path + ".hitbox-scale", 1));
                         }
