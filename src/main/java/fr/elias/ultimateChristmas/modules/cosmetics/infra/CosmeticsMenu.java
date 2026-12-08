@@ -51,7 +51,7 @@ public final class CosmeticsMenu extends PagedMenu {
         view.border(ItemBuilder.of(Material.PURPLE_STAINED_GLASS_PANE).name(" ").build());
 
         tabButton(view, MenuView.slot(5, 2), CosmeticCatalog.Kind.HAT,
-                Material.LEATHER_HELMET, "Hats");
+                Material.PLAYER_HEAD, "Hats");
         tabButton(view, MenuView.slot(5, 6), CosmeticCatalog.Kind.TRAIL,
                 Material.FIREWORK_STAR, "Trails");
 

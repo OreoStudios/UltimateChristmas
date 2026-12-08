@@ -3,6 +3,8 @@ package fr.elias.ultimateChristmas.modules.cosmetics.infra;
 import fr.elias.ultimateChristmas.core.item.ItemBuilder;
 import fr.elias.ultimateChristmas.core.item.ItemCodec;
 import fr.elias.ultimateChristmas.core.item.Keys;
+import fr.elias.ultimateChristmas.core.model.LegacyModelIds;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
@@ -92,10 +94,9 @@ public final class CosmeticCatalog {
                 }
             }
 
-            ItemStack icon = ItemBuilder
-                    .wrap(ItemCodec.read(child, defaultIcon(kind), logger))
-                    .tag(Keys.cosmeticId(), id)
-                    .build();
+            ItemStack icon = kind == Kind.HAT ? hat(id, child)
+                    : ItemBuilder.wrap(ItemCodec.read(child, Material.FIREWORK_STAR, logger))
+                    .tag(Keys.cosmeticId(), id).build();
 
             cosmetics.put(id, new Cosmetic(
                     id,
@@ -109,8 +110,28 @@ public final class CosmeticCatalog {
         logger.info("Cosmetics: " + cosmetics.size() + " item(s).");
     }
 
-    private static Material defaultIcon(Kind kind) {
-        return kind == Kind.HAT ? Material.LEATHER_HELMET : Material.FIREWORK_STAR;
+    /** Never pass hats through the general item parser: armour, enchants,
+     * custom attributes and stack amounts must not grant gameplay advantages. */
+    private ItemStack hat(String id, ConfigurationSection section) {
+        HatAppearance appearance = HatAppearance.read(id, section, logger);
+        boolean model = appearance.mode() == HatAppearance.Mode.MODEL;
+        ItemBuilder builder = ItemBuilder.of(model ? Material.PAPER : Material.PLAYER_HEAD)
+                .name(section.getString("name", id))
+                .lore(section.getStringList("lore"))
+                .glint(section.getBoolean("glow", false))
+                .hideAll().tag(Keys.cosmeticId(), id);
+        if (!model) builder.skull(appearance.texture());
+        ItemStack item = builder.build();
+        if (model) {
+            var meta = item.getItemMeta();
+            try {
+                meta.setItemModel(NamespacedKey.fromString(appearance.model()));
+            } catch (NoSuchMethodError legacyApi) {
+                meta.setCustomModelData(LegacyModelIds.forKey(appearance.model()));
+            }
+            item.setItemMeta(meta);
+        }
+        return item;
     }
 
     public Cosmetic get(String id) {
