@@ -258,6 +258,52 @@ def round_list(values, places=4):
     return [round(float(v), places) for v in values]
 
 
+def generate_wearable_hats():
+    """Original static wearable geometry, using vanilla textures; no rig needed."""
+    def cube(lo, hi, material):
+        return {"from": lo, "to": hi, "faces": {
+            direction: {"texture": "#" + material, "uv": [0, 0, 16, 16]}
+            for direction in ("north", "south", "east", "west", "up", "down")}}
+
+    def emit(name, elements):
+        key = "hat_" + name
+        base = Path(PACK_DIR) / "assets" / NAMESPACE
+        model = {"textures": {
+            "white": "minecraft:block/white_wool", "red": "minecraft:block/red_wool",
+            "green": "minecraft:block/green_wool", "gold": "minecraft:block/gold_block",
+            "ice": "minecraft:block/packed_ice", "blue": "minecraft:block/light_blue_stained_glass",
+            "particle": "minecraft:block/white_wool"},
+            "elements": elements,
+            "display": {
+                "head": {"rotation": [0, 0, 0], "translation": [0, 7, 0], "scale": [1, 1, 1]},
+                "gui": {"rotation": [25, 45, 0], "translation": [0, -2, 0], "scale": [.85, .85, .85]}
+            }}
+        write(base / "models" / "boss" / (key + ".json"), json.dumps(model, indent=2))
+        write(base / "items" / "boss" / (key + ".json"), json.dumps({
+            "model": {"type": "minecraft:model", "model": NAMESPACE + ":boss/" + key}}, indent=2))
+
+    emit("santa_hat", [
+        cube([3, 5, 3], [13, 7, 13], "white"),
+        cube([4, 7, 4], [12, 10, 12], "red"),
+        cube([5, 10, 5], [12, 12, 11], "red"),
+        cube([8, 12, 6], [14, 14, 10], "red"),
+        cube([13, 11, 6], [16, 14, 9], "white")])
+    emit("elf_hat", [
+        cube([3, 5, 3], [13, 7, 13], "red"),
+        cube([4, 7, 4], [12, 10, 12], "green"),
+        cube([5, 10, 5], [11, 12, 11], "green"),
+        cube([7, 12, 6], [12, 14, 10], "green"),
+        cube([10, 14, 7], [13, 16, 9], "gold")])
+    crown = [cube([3, 5, 3], [13, 7, 4], "ice"),
+             cube([3, 5, 12], [13, 7, 13], "ice"),
+             cube([3, 5, 4], [4, 7, 12], "ice"),
+             cube([12, 5, 4], [13, 7, 12], "ice")]
+    for x, z in ((3, 3), (12, 3), (3, 12), (12, 12), (7, 3), (7, 12), (3, 7), (12, 7)):
+        height = 13 if x == 7 or z == 7 else 10
+        crown.append(cube([x, 7, z], [x+1, height, z+1], "blue"))
+    emit("snow_crown", crown)
+
+
 def main():
     # Only these generated directories belong to this compiler. Remove their
     # previous outputs so obsolete cubes and textures cannot leak into the zip.
@@ -357,6 +403,7 @@ def main():
         "pack": {"pack_format": 64,
                  "description": "UltimateChristmas Grinch, minions, Santa, Krampus and Frost Monarch"}}, indent=2))
 
+    generate_wearable_hats()
     zip_pack()
     zip_legacy_pack()
     print("Compiled %d model(s):" % len(compiled))

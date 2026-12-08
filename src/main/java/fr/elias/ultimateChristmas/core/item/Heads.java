@@ -22,6 +22,7 @@ import java.util.regex.Pattern;
 public final class Heads {
 
     private static final Pattern BASE64 = Pattern.compile("^[A-Za-z0-9+/]{40,}={0,2}$");
+    private static final Pattern TEXTURE_HASH = Pattern.compile("^[a-fA-F0-9]{32,64}$");
     private static final String TEXTURE_HOST = "http://textures.minecraft.net/texture/";
 
     private Heads() {
@@ -30,21 +31,20 @@ public final class Heads {
     public static void apply(SkullMeta meta, String value) {
         String trimmed = value.trim();
 
-        if (BASE64.matcher(trimmed).matches()) {
-            applyTexture(meta, trimmed);
-            return;
-        }
-        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-            applyTexture(meta, encode(trimmed));
-            return;
-        }
         if (trimmed.length() <= 16 && trimmed.matches("[A-Za-z0-9_]+")) {
-            // A bare name: let the server resolve it from its own profile cache.
             meta.setOwningPlayer(Bukkit.getOfflinePlayer(trimmed));
             return;
         }
-        // A bare texture hash.
-        applyTexture(meta, encode(TEXTURE_HOST + trimmed));
+        applyTexture(meta, textureValue(trimmed));
+    }
+
+    /** Hexadecimal hashes overlap the Base64 alphabet; recognize hashes first. */
+    static String textureValue(String value) {
+        String trimmed = value.trim();
+        if (TEXTURE_HASH.matcher(trimmed).matches()) return encode(TEXTURE_HOST + trimmed);
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return encode(trimmed);
+        if (BASE64.matcher(trimmed).matches()) return trimmed;
+        return encode(TEXTURE_HOST + trimmed);
     }
 
     private static void applyTexture(SkullMeta meta, String base64) {
