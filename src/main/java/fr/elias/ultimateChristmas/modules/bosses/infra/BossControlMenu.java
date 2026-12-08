@@ -103,8 +103,9 @@ public final class BossControlMenu extends PagedMenu {
                 .addLore("<gray>Abilities: <white>"
                         + (type.abilities().isEmpty() ? "none"
                            : String.join(", ", type.abilities())))
-                .addLore("<gray>Model: " + (type.hasModel()
-                        ? "<aqua>" + type.model() + " <dark_gray>(" + providerLabel(type) + ")"
+                .addLore("<gray>Appearance: " + (type.appearance().type() == BossAppearance.Type.SKIN
+                        ? "<aqua>Skin: " + type.appearance().skin()
+                        : type.hasModel() ? "<aqua>" + type.model() + " <dark_gray>(" + providerLabel(type) + ")"
                         : "<dark_gray>vanilla"))
                 .addBlankLore();
 

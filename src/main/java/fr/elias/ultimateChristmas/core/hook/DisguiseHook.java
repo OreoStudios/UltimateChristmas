@@ -55,8 +55,8 @@ public final class DisguiseHook extends PluginHook {
         try {
             Object disguise = playerDisguiseConstructor.newInstance(skinName);
             setEntity.invoke(disguise, entity);
-            disguiseToAll.invoke(disguise);
-            return true;
+            Object started = disguiseToAll.invoke(disguise);
+            return !Boolean.FALSE.equals(started);
         } catch (Exception ex) {
             plugin.getLogger().warning("Could not disguise entity as '" + skinName
                     + "': " + ex.getMessage());
