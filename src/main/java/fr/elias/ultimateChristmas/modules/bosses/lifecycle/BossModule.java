@@ -26,6 +26,7 @@ import fr.elias.ultimateChristmas.modules.bosses.infra.BossControl;
 import fr.elias.ultimateChristmas.modules.bosses.infra.BossControlMenu;
 import fr.elias.ultimateChristmas.modules.bosses.infra.BossFight;
 import fr.elias.ultimateChristmas.modules.bosses.infra.BossType;
+import fr.elias.ultimateChristmas.modules.bosses.infra.BossAppearance;
 import fr.elias.ultimateChristmas.modules.platform.api.ChristmasPlatform;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -74,6 +75,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
     private final Map<UUID, UUID> summonedOwners = new LinkedHashMap<>();
     private final Map<UUID, Long> minionDeadlines = new LinkedHashMap<>();
     private final Map<UUID, Integer> minionSequence = new LinkedHashMap<>();
+    private final Map<UUID, org.bukkit.entity.Entity> ownedDisguises = new LinkedHashMap<>();
     private final java.util.Set<UUID> ownedModels = new java.util.HashSet<>();
     private final java.util.Set<UUID> enraged = new java.util.HashSet<>();
 
@@ -108,6 +110,8 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         running = false;
         autoSpawnClock.clear();
         regionCooldowns.clear();
+        // Remove only disguises installed by this module before removing entities.
+        for (UUID id : new ArrayList<>(ownedDisguises.keySet())) removeDisguise(id);
         // Despawn active bosses so none is orphaned when the module stops.
         for (BossFight fight : new ArrayList<>(fights.values())) {
             fight.hideBar();
@@ -159,7 +163,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
             BossType type = BossType.read(child, platform.plugin().getLogger());
             if (type != null) {
                 types.put(id.toLowerCase(Locale.ROOT), type);
-                log().info("Boss '" + id + "': entity=" + type.entityType() + ", model-provider=" + type.modelProvider());
+                log().info("Boss '" + id + "': entity=" + type.entityType() + ", appearance=" + type.appearance().type() + ", model-provider=" + type.modelProvider());
             }
         }
         java.util.Set<String> autoEnabled = new java.util.HashSet<>();
@@ -202,6 +206,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
 
         for (BossFight fight : new ArrayList<>(fights.values())) {
             if (!fight.alive()) {
+                removeDisguise(fight.entity().getUniqueId());
                 // Removed by something other than a tracked death (e.g. /kill):
                 // clean up its bar, release its chunk and drop it.
                 fight.hideBar();
@@ -303,11 +308,11 @@ public final class BossModule extends FeatureModule implements BossService, Boss
             setAttribute(minion, org.bukkit.attribute.Attribute.MOVEMENT_SPEED, variant.speed());
             setAttribute(minion, org.bukkit.attribute.Attribute.ATTACK_DAMAGE, variant.attackDamage());
             setAttribute(minion, org.bukkit.attribute.Attribute.SCALE, variant.hitboxScale());
-            attachModel(minion, variant.model(), variant.modelProvider(), variant.modelSettings(),
-                    "minion '" + variant.id() + "'");
-        } else if (type.hasMinionModel()) {
-            attachModel(minion, type.minionModel(), type.minionProvider(), type.minionSettings(),
-                    "minion of '" + type.id() + "'");
+            applyAppearance(minion, variant.appearance(), variant.model(), variant.modelProvider(),
+                    variant.modelSettings(), "minion '" + variant.id() + "'");
+        } else {
+            applyAppearance(minion, type.minionAppearance(), type.minionModel(), type.minionProvider(),
+                    type.minionSettings(), "minion of '" + type.id() + "'");
         }
         if (owner.entity().getTarget() != null) minion.setTarget(owner.entity().getTarget());
     }
@@ -326,6 +331,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
     }
 
     private void removeMinion(UUID id, boolean animated) {
+        removeDisguise(id);
         var entity = Bukkit.getEntity(id);
         BossType.ModelSettings settings = modelSettings.remove(id);
         if (animated && entity instanceof org.bukkit.entity.LivingEntity living && settings != null) {
@@ -342,6 +348,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
     /** Removes the encounter, never going through the reward/death path. */
     private void removeFight(BossFight fight) {
         UUID id = fight.entity().getUniqueId();
+        removeDisguise(id);
         fights.remove(id);
         fight.hideBar();
         fight.releaseChunk();
@@ -425,9 +432,8 @@ public final class BossModule extends FeatureModule implements BossService, Boss
             return false;
         }
         Mob mob = BossFight.spawn(platform, type, where);
-        if (type.hasModel()) {
-            applyModel(mob, type);
-        }
+        applyAppearance(mob, type.appearance(), type.model(), type.modelProvider(),
+                type.modelSettings(), "boss '" + type.id() + "'");
 
         BossFight fight = new BossFight(platform, type, mob);
         fights.put(mob.getUniqueId(), fight);
@@ -496,17 +502,27 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         platform.menus().open(admin, new BossControlMenu(this));
     }
 
-    /**
-     * Applies a boss's custom model, choosing the renderer.
-     *
-     * <p>The {@code display} provider (and {@code auto} when our rig exists)
-     * uses the plugin's own animated renderer — no third-party plugin. Otherwise
-     * it falls back to ModelEngine / BetterModel via the hook. Either way an
-     * absent model leaves the vanilla mob, so nothing breaks.
-     */
-    private void applyModel(Mob mob, BossType type) {
-        attachModel(mob, type.model(), type.modelProvider(), type.modelSettings(),
-                "boss '" + type.id() + "'");
+    /** Select exactly one renderer; skin failures leave the original mob visible. */
+    private void applyAppearance(Mob mob, BossAppearance appearance, String modelId,
+                                 fr.elias.ultimateChristmas.core.hook.ModelHook.Provider provider,
+                                 BossType.ModelSettings settings, String who) {
+        switch (appearance.type()) {
+            case MODEL -> attachModel(mob, modelId, provider, settings, who);
+            case SKIN -> {
+                if (platform.hooks().disguises().disguiseAsPlayer(mob, appearance.skin())) {
+                    ownedDisguises.put(mob.getUniqueId(), mob);
+                } else {
+                    log().warning(who + " could not use LibsDisguises skin '" + appearance.skin()
+                            + "'; using the vanilla entity.");
+                }
+            }
+            case VANILLA -> { }
+        }
+    }
+
+    private void removeDisguise(UUID id) {
+        var entity = ownedDisguises.remove(id);
+        if (entity != null) platform.hooks().disguises().undisguise(entity);
     }
 
     /**
@@ -724,6 +740,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
         @EventHandler(priority = EventPriority.MONITOR)
         public void onDeath(EntityDeathEvent event) {
             UUID id = event.getEntity().getUniqueId();
+            removeDisguise(id);
             BossFight fight = fights.get(id);
             if (fight != null) {
                 handleDeath(fight);
@@ -885,7 +902,7 @@ public final class BossModule extends FeatureModule implements BossService, Boss
             if (args.length == 3 && args[0].equalsIgnoreCase("animate")) {
                 BossType type = types.get(args[1].toLowerCase(Locale.ROOT));
                 var rig = type == null ? null : platform.modelRenderer().registry().get(type.model());
-                if (rig != null) return rig.animationNames().stream().sorted().toList();
+                if (type != null && type.hasModel() && rig != null) return rig.animationNames().stream().sorted().toList();
             }
             return List.of();
         }

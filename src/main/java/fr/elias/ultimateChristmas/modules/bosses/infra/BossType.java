@@ -37,6 +37,8 @@ public final class BossType {
     private final BossAutoSpawn autoSpawn;
     private final BossLifetime lifetime;
     private final BossRegionTrigger regionTrigger;
+    private final BossAppearance appearance;
+    private final BossAppearance minionAppearance;
     private final String model;
     private final ModelHook.Provider modelProvider;
     private final ModelSettings modelSettings;
@@ -64,6 +66,8 @@ public final class BossType {
         this.autoSpawn = builder.autoSpawn;
         this.lifetime = builder.lifetime;
         this.regionTrigger = builder.regionTrigger;
+        this.appearance = builder.appearance;
+        this.minionAppearance = builder.minionAppearance;
         this.model = builder.model;
         this.modelProvider = builder.modelProvider;
         this.modelSettings = builder.modelSettings;
@@ -140,6 +144,8 @@ public final class BossType {
         builder.modelProvider = ModelHook.Provider.parse(
                 section.getString("model.provider", "auto"));
         builder.modelSettings = readModelSettings(section.getConfigurationSection("model"));
+        builder.appearance = BossAppearance.read(section, !builder.model.isBlank()
+                && builder.modelProvider != ModelHook.Provider.NONE, logger);
 
         // Optional model for this boss's summoned minions.
         ConfigurationSection minions = section.getConfigurationSection("minions");
@@ -150,6 +156,8 @@ public final class BossType {
         builder.minionProvider = ModelHook.Provider.parse(
                 minionModel == null ? "auto" : minionModel.getString("provider", "auto"));
         builder.minionSettings = readModelSettings(minionModel);
+        builder.minionAppearance = BossAppearance.read(minions, !builder.minionModel.isBlank()
+                && builder.minionProvider != ModelHook.Provider.NONE, logger);
         builder.minionTypes.addAll(section.getStringList("minions.types").stream()
                 .map(id -> id.toLowerCase(Locale.ROOT)).toList());
         builder.minionHealthMultiplier = Math.max(.01,
@@ -282,8 +290,12 @@ public final class BossType {
         return model;
     }
 
+    public BossAppearance appearance() { return appearance; }
+
+    public BossAppearance minionAppearance() { return minionAppearance; }
+
     public boolean hasModel() {
-        return modelProvider != ModelHook.Provider.NONE && !model.isBlank();
+        return appearance.type() == BossAppearance.Type.MODEL && modelProvider != ModelHook.Provider.NONE && !model.isBlank();
     }
 
     public ModelHook.Provider modelProvider() {
@@ -299,7 +311,7 @@ public final class BossType {
     }
 
     public boolean hasMinionModel() {
-        return minionProvider != ModelHook.Provider.NONE && !minionModel.isBlank();
+        return minionAppearance.type() == BossAppearance.Type.MODEL && minionProvider != ModelHook.Provider.NONE && !minionModel.isBlank();
     }
 
     public ModelHook.Provider minionProvider() {
@@ -328,6 +340,8 @@ public final class BossType {
         private BossAutoSpawn autoSpawn;
         private BossLifetime lifetime;
         private BossRegionTrigger regionTrigger;
+        private BossAppearance appearance;
+        private BossAppearance minionAppearance;
         private String model = "";
         private ModelHook.Provider modelProvider = ModelHook.Provider.AUTO;
         private ModelSettings modelSettings;

@@ -13,6 +13,18 @@
 #  Frost Monarch: ice_slash, ice_lance, glacial_burst, frozen_prison
 #  Special damage scales with attack-damage; visible marked areas can be dodged.
 #
+#  APPEARANCE (optional, per boss or configured minion variant)
+#    appearance:
+#      type: SKIN          # MODEL | SKIN | VANILLA (case insensitive)
+#      skin: "MinecraftUsername"  # Minecraft account name; requires LibsDisguises
+#  MODEL uses the existing model section; VANILLA ignores it. SKIN ignores
+#  the model section and uses no model resource pack; if LibsDisguises cannot
+#  apply the skin, the native mob is shown instead. Existing configs without
+#  appearance retain their model/provider settings.
+#  For summoned minions, each minions.types entry uses its own boss appearance.
+#  For generic summons without a configured variant, use minions.appearance
+#  with the same type and skin keys, alongside the legacy minions.model.
+#
 #  CUSTOM ANIMATED MODELS (optional)
 #  A boss can wear a Blockbench model with animations. Three providers:
 #    display       the plugin's OWN renderer - no third-party plugin, plays the
@@ -47,7 +59,7 @@
 #        roar: celebrate
 #
 #  MINION MODELS
-#  minions.types can cycle through configured boss ids (models and stats).
+#  minions.types can cycle through configured boss ids (appearances and stats).
 #  Legacy single-minion model configuration is also supported:
 #    minions:
 #      model:
@@ -83,6 +95,9 @@ remove-minions-on-death: true
 bosses:
 
   grinch:
+    appearance:
+      type: MODEL
+      skin: ""  # set a Minecraft username when using SKIN
     despawn:
       enabled: true
       stay-minutes: 15
@@ -178,6 +193,9 @@ bosses:
   # Each wears the plugin's own animated model (no ModelEngine / BetterModel).
   # --------------------------------------------------------------------------
   grinch_sneaky:
+    appearance:
+      type: MODEL
+      skin: ""  # set a Minecraft username when using SKIN
     display-name: "&2The Sneaky Elf"
     entity-type: ZOMBIE
     health: 120
@@ -214,6 +232,9 @@ bosses:
         shards: 40-90
 
   grinch_strong:
+    appearance:
+      type: MODEL
+      skin: ""  # set a Minecraft username when using SKIN
     display-name: "&cThe Strong Minion"
     entity-type: ZOMBIE
     health: 300
@@ -250,6 +271,9 @@ bosses:
         shards: 80-160
 
   grinch_crazy:
+    appearance:
+      type: MODEL
+      skin: ""  # set a Minecraft username when using SKIN
     display-name: "&dThe Crazy Minion"
     entity-type: ZOMBIE
     health: 90
@@ -286,6 +310,9 @@ bosses:
         shards: 30-70
 
   krampus:
+    appearance:
+      type: MODEL
+      skin: ""  # set a Minecraft username when using SKIN
     # Optional recurring encounters (off by default for backwards compatibility).
     # Populate locations or keep the legacy single 'spawn:' section below.
     auto-spawn:
@@ -358,6 +385,9 @@ bosses:
         broadcast: ["&6%player% &eclaimed Krampus's jackpot!"]
 
   frost_monarch:
+    appearance:
+      type: MODEL
+      skin: ""  # set a Minecraft username when using SKIN
     # Optional recurring encounters (off by default for backwards compatibility).
     # Populate locations or keep the legacy single 'spawn:' section below.
     auto-spawn:

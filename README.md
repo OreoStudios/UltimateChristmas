@@ -181,7 +181,7 @@ Either way, writes are batched and happen off the main thread.
 | WorldGuard | region limits for Santa, presents and the tree |
 | LuckPerms | group-specific reward tables |
 | Vault | shop entries priced in server currency |
-| LibsDisguises | a player skin for the Santa NPC |
+| LibsDisguises | optional player skins for Santa, bosses and summoned minions |
 | MythicMobs | shard rewards for custom mobs |
 | ItemsAdder | shard rewards for custom blocks |
 
@@ -220,6 +220,32 @@ Produces `target/UltimateChristmas-4.1.10.jar` with MinecraftModulith shaded in.
 Requires JDK 21.
 
 ## Automatic boss spawning and respawn
+
+### Boss and minion appearances
+
+Choose a visual mode per boss in `modules/bosses.yml`. Existing configurations
+continue to use their existing model provider when `appearance` is absent.
+
+```yaml
+bosses:
+  krampus:
+    appearance:
+      type: SKIN
+      skin: "MinecraftUsername"
+```
+
+- `MODEL`: uses the configured animated model and provider.
+- `SKIN`: uses LibsDisguises with a Minecraft account username. No custom model
+  resource pack is needed for this appearance. If the hook cannot apply the
+  disguise, the native mob remains visible.
+- `VANILLA`: uses the configured entity type without a model or disguise.
+
+Every configured `minions.types` variant uses its own boss appearance, including
+when summoned. For generic summoned zombies, set `minions.appearance.type` and
+`minions.appearance.skin` on their owner instead. Reload with
+`/christmas module reload bosses`; changes apply to newly spawned encounters.
+Skin/vanilla modes keep combat mechanics, but not custom rig animations. If other
+features use the model pack, their resource-pack requirements remain unchanged.
 
 Opt in per boss in `modules/bosses.yml` to schedule encounters during the season, choose random spawn locations across worlds, set death respawn cooldowns and active boss limits, and control announcements. Manual spawning remains available; automatic spawning is disabled by default. See the [automatic boss spawning guide](docs/automatic-boss-spawning.md).
 
