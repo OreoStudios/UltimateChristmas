@@ -90,6 +90,23 @@ class ModelCompilerTest(unittest.TestCase):
                     self.assertEqual({"type": "minecraft:model", "model": key}, definition["model"])
                     self.assertEqual(compiler.legacy_model_id(key), overrides[key])
 
+    def test_wearable_hats_in_modern_and_legacy_packs(self):
+        with zipfile.ZipFile(compiler.BUNDLED_ZIP) as modern, zipfile.ZipFile(compiler.LEGACY_ZIP) as legacy:
+            overrides = {entry["model"]: entry["predicate"]["custom_model_data"]
+                         for entry in json.loads(legacy.read("assets/minecraft/models/item/paper.json"))["overrides"]}
+            for name in ("santa_hat", "elf_hat", "snow_crown"):
+                model = "boss/hat_" + name
+                key = "ultimatechristmas:" + model
+                root = "assets/ultimatechristmas/"
+                path = root + "models/" + model + ".json"
+                geometry = json.loads(modern.read(path))
+                self.assertGreaterEqual(len(geometry["elements"]), 5)
+                self.assertIn("head", geometry["display"])
+                self.assertEqual(key, json.loads(modern.read(root + "items/" + model + ".json"))["model"]["model"])
+                self.assertEqual(modern.read(path), legacy.read(path))
+                self.assertEqual(modern.read(path), legacy.read(root + "models/item/" + model + ".json"))
+                self.assertEqual(compiler.legacy_model_id(key), overrides[key])
+
     def test_expansion_bosses_have_complete_rigs(self):
         required = {"idle", "walk", "run", "attack", "spawn", "hurt", "death",
                     "rage", "victory", "summon", "roar", "frost", "leap"}
